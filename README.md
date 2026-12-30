@@ -1,5 +1,7 @@
 # They're Here
 
+![They're Here cover art](art/cover.png)
+
 An original top-down pixel-art zombie survival looter that runs in any browser, on desktop and on phones.
 
 Leave the shelter, loot a very large open world, stay quiet because the dead follow sound, and carry what you find home to build the shelter up through 12 levels. Die and you lose everything you were carrying.
@@ -52,3 +54,7 @@ Q='?dev' node test/run.mjs test/e2e.js                    # every control with r
 TOUCH=1 VW=390 VH=844 Q='?dev' node test/run.mjs test/e2e_touch.js   # every phone control with real taps
 node test/run.mjs test/bot.js                             # an automated player doing full loot runs
 ```
+
+## Icon and cover art
+
+`node tools/art.mjs` draws the home screen icon and the cover in code and writes them to `art/`. `build.sh` embeds the icon in `index.html`, so adding the game to a phone's home screen shows it.
