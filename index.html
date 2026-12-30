@@ -104,11 +104,13 @@ body.touch #slots{display:none}body.touch #wcard{min-width:0;padding:2px 7px 2px
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}.cols>*{min-width:0}
 @media (max-width:640px){.cols{grid-template-columns:1fr}.body{padding:10px}}
 h3{margin:0 0 6px;font:600 11px/1.2 Pix,monospace;color:var(--dim);letter-spacing:.08em;text-transform:uppercase}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:4px}
-.cell{position:relative;aspect-ratio:1;background:#141116;border:1px solid #000;box-shadow:0 0 0 1px #2e2931}
-.cell img{width:76%;height:76%;margin:12%;image-rendering:pixelated;object-fit:contain;display:block}
-.cell b{position:absolute;right:3px;bottom:1px;font:600 10px/12px Pix,monospace;text-shadow:1px 1px 0 #000}.cell i{position:absolute;left:0;right:0;bottom:0;height:3px}
-.cell u{position:absolute;left:2px;top:1px;font:600 8px/9px Pix,monospace;color:#9ac8e0;text-decoration:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:4px}
+.cell{position:relative;display:flex;flex-direction:column;align-items:center;padding:2px 2px 5px;min-height:66px;background:#141116;border:1px solid #000;box-shadow:0 0 0 1px #2e2931;color:var(--tx)}
+.cell .ic{position:relative;display:block;width:36px;height:36px;flex:none}.cell .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:500 10.5px/1.12 Bar,system-ui,sans-serif;text-align:center;overflow-wrap:break-word;letter-spacing:-.01em;padding-bottom:2px;max-width:100%}.cell.empty .nm{color:#5c5560;font:600 9px/1 Pix,monospace}
+#tip{position:fixed;z-index:60;max-width:min(270px,86vw);margin:0;min-height:0;pointer-events:none;box-shadow:0 0 0 1px var(--acc),0 6px 18px #000a;font-size:14px}
+.cell img{width:100%;height:100%;image-rendering:pixelated;object-fit:contain;display:block}
+.cell b{position:absolute;right:-6px;bottom:-1px;font:600 10px/12px Pix,monospace;text-shadow:1px 1px 0 #000}.cell i{position:absolute;left:0;right:0;bottom:0;height:3px}
+.cell u{position:absolute;left:-6px;top:0;font:600 8px/9px Pix,monospace;color:#9ac8e0;text-decoration:none}
 .cell.sel{box-shadow:0 0 0 2px var(--acc)}.cell.empty{opacity:.45}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 14px;background:#2e2931;border:1px solid #000;box-shadow:0 0 0 1px #4a424d,inset 0 -2px 0 #0004;font-weight:700;font-size:.92em}
 .btn:hover{background:#3a343c}.btn:active{transform:translateY(1px)}.btn.pri{background:#6a2a1e;box-shadow:0 0 0 1px #a8482f,inset 0 -2px 0 #0004}.btn.pri:hover{background:#7d3324}
@@ -2985,7 +2987,7 @@ function updateQuests(dt) {
 
 // ===================================================================== HUD, menus, touch buttons
 const $ = (s, r) => (r || document).querySelector(s);
-const UI = { playing: false, panel: null, arg: null, sel: null, tab: 0, block: false, hudT: 0, last: {}, confirm: null, from: null };
+const UI = { tips: [], playing: false, panel: null, arg: null, sel: null, tab: 0, block: false, hudT: 0, last: {}, confirm: null, from: null };
 const KH = k => '<span class="kh">' + k + '</span>';
 UI.build = function () {
   $ui.innerHTML = `
@@ -2999,16 +3001,26 @@ UI.build = function () {
  </div>
  <div class="tr pe"><canvas id="mm" width="96" height="96" data-act="map"></canvas><div id="clock" class="px"></div><div id="zone"></div><div id="cash"></div>
   <div class="tbtns"><button class="sb" data-act="inv">BAG</button><button class="sb" data-act="map">MAP</button><button class="sb" data-act="esc">II</button></div></div>
- <div id="wpn" class="pe"><div id="wcard" data-act="next"><img alt=""><div><div id="wname"></div><div id="wammo"></div><div id="wrel"></div></div></div><div id="slots">${CLS.map((c, i) => `<button data-act="slot" data-c="${c}">${i + 1}<i></i></button>`).join('')}</div></div>
- <div id="quick" class="pe">${[['heal', 'Q'], ['eat', 'Z'], ['drink', 'X'], ['throw', 'G']].map(([a, k]) => `<button class="qb" id="q_${a}" data-act="q_${a}"><u>${k}</u><img alt=""><b></b></button>`).join('')}<button class="qb tx" id="q_flash" data-act="q_flash"><u>F</u>LIGHT</button><button class="qb tx kh" id="q_sneak" data-act="q_sneak"><u>C</u>SNEAK</button></div>
+ <div id="wpn" class="pe"><div id="wcard" data-act="next" data-tipk="w"><img alt=""><div><div id="wname"></div><div id="wammo"></div><div id="wrel"></div></div></div><div id="slots">${CLS.map((c, i) => `<button data-act="slot" data-c="${c}" data-tipk="slot:${c}">${i + 1}<i></i></button>`).join('')}</div></div>
+ <div id="quick" class="pe">${[['heal', 'Q'], ['eat', 'Z'], ['drink', 'X'], ['throw', 'G']].map(([a, k]) => `<button class="qb" id="q_${a}" data-act="q_${a}" data-tipk="q:${a}"><u>${k}</u><img alt=""><b></b></button>`).join('')}<button class="qb tx" id="q_flash" data-act="q_flash"><u>F</u>LIGHT</button><button class="qb tx kh" id="q_sneak" data-act="q_sneak"><u>C</u>SNEAK</button></div>
  <button id="prompt" class="pe hide" data-act="interact"></button>
  <div id="act" class="hide"><span></span><div class="bar"><i></i></div></div>
  <button class="tb pe" id="tFire">FIRE</button><button class="tb pe" id="tRel" data-act="reload">RLD</button><button class="tb pe" id="tThr" data-act="throw">THROW</button><button class="tb pe" id="tSwp" data-act="next">SWAP</button><button class="tb pe" id="tRun">RUN</button><button class="tb pe" id="tSnk" data-act="q_sneak">SNEAK</button>
  <div id="toasts"></div><div id="picks"></div><div id="banner"><h2></h2><p></p></div><div id="fps"></div>
 </div>
-<div id="title" class="pe hide"></div><div id="panel" class="pe hide"></div><div id="fade"></div>`;
+<div id="title" class="pe hide"></div><div id="panel" class="pe hide"></div><div id="tip" class="detail hide"></div><div id="fade"></div>`;
   UI.$ = {}; for (const id of ['hud', 'bHp', 'bSta', 'bHun', 'bThi', 'bInf', 'mHun', 'mThi', 'mInf', 'noise', 'seen', 'qtrack', 'mm', 'clock', 'zone', 'cash', 'wcard', 'wname', 'wammo', 'wrel', 'slots', 'prompt', 'act', 'toasts', 'picks', 'banner', 'fps', 'title', 'panel', 'fade', 'vig', 'tFire', 'tRun', 'tSnk', 'q_flash', 'q_sneak', 'quick']) UI.$[id] = document.getElementById(id);
-  $ui.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; AU.init(); UI.act(el.dataset.act, el.dataset, el); });
+  $ui.addEventListener('click', e => { if (UI.tipHeld) { UI.tipHeld = false; e.preventDefault(); return; } const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; AU.init(); UI.act(el.dataset.act, el.dataset, el); });
+  // item details: hover with a mouse, press and hold with a finger (a hold shows the details instead of using the item)
+  const tipEl = document.getElementById('tip'); let holdT = 0, hx = 0, hy = 0;
+  UI.tipItem = el => { const ds = el.dataset; if (ds.tip !== undefined && ds.tip !== '') return UI.tips[+ds.tip]; const k = ds.tipk; if (!k || !GS) return null; if (k === 'w') return GS.eq[GS.cur] || FIST; if (k.startsWith('slot:')) { const c = k.slice(5); return GS.eq[c] || (c === 'melee' ? FIST : null); } if (k.startsWith('q:')) return el._it ? mkI(el._it, max(1, countItem(el._it))) : null; return null; };
+  UI.tipShow = (el, x, y) => { const it = UI.tipItem(el); if (!it) { UI.tipHide(); return false; } tipEl.innerHTML = itemInfo(it); tipEl.classList.remove('hide'); const w = tipEl.offsetWidth, h = tipEl.offsetHeight, r = el.getBoundingClientRect(); let tx = clamp(x - w / 2, 6, innerWidth - w - 6), ty = r.top - h - 8; if (ty < 6) ty = min(innerHeight - h - 6, r.bottom + 8); tipEl.style.left = tx + 'px'; tipEl.style.top = ty + 'px'; return true; };
+  UI.tipHide = () => { tipEl.classList.add('hide'); };
+  $ui.addEventListener('mouseover', e => { if (IN.touch) return; const el = e.target.closest('[data-tip],[data-tipk]'); if (el) { const r = el.getBoundingClientRect(); UI.tipShow(el, r.left + r.width / 2, r.top); } else UI.tipHide(); });
+  $ui.addEventListener('mouseleave', () => UI.tipHide());
+  $ui.addEventListener('touchstart', e => { const el = e.target.closest('[data-tip],[data-tipk]'); clearTimeout(holdT); UI.tipHeld = false; if (!el) { UI.tipHide(); return; } const t = e.changedTouches[0]; hx = t.clientX; hy = t.clientY; holdT = setTimeout(() => { const r = el.getBoundingClientRect(); if (document.body.contains(el) && UI.tipShow(el, r.left + r.width / 2, r.top)) { UI.tipHeld = true; vib(15); } }, 380); }, { passive: true });
+  $ui.addEventListener('touchmove', e => { const t = e.changedTouches[0]; if (hypot(t.clientX - hx, t.clientY - hy) > 12) { clearTimeout(holdT); if (UI.tipHeld) { UI.tipHide(); } } }, { passive: true });
+  const tend = () => { clearTimeout(holdT); if (UI.tipHeld) { UI.tipHide(); setTimeout(() => { UI.tipHeld = false; }, 350); } }; $ui.addEventListener('touchend', tend); $ui.addEventListener('touchcancel', tend);
   $ui.addEventListener('input', e => { const el = e.target; if (el.dataset && el.dataset.cfg) UI.setCfg(el.dataset.cfg, el.type === 'range' ? +el.value : el.value, true); });
   $ui.addEventListener('change', e => { const el = e.target; if (el.dataset && el.dataset.cfg) UI.setCfg(el.dataset.cfg, el.type === 'range' ? +el.value : isNaN(+el.value) ? el.value : +el.value); });
   // the fire button doubles as an aim stick: press to shoot, drag to steer the shots
@@ -3061,7 +3073,7 @@ UI.hudLoadout = function () {
   E.wcard.firstElementChild.src = iconURL(w); setT(E.wname, '<span style="color:' + RAR[w.r].c + '">' + esc(d.name) + (w.sil ? ' (S)' : '') + '</span>');
   setT(E.wammo, d.cls === 'melee' ? '<small>' + CLSN.melee.toUpperCase() + '</small>' : PL.reloadT > 0 ? '<small>RELOADING</small>' : w.mag + ' <small>/ ' + d.mag + '</small>');
   [...E.slots.children].forEach((b, i) => { const c = CLS[i], it = GS.eq[c]; b.className = (it || c === 'melee' ? 'has ' : '') + (GS.cur === c ? 'on' : ''); b.lastElementChild.style.background = it ? RAR[it.r].c : 'transparent'; });
-  const q = (id, itemId, n) => { const el = document.getElementById('q_' + id); el.children[1].src = iconURL(mkI(itemId)); el.lastElementChild.textContent = n || ''; el.classList.toggle('none', !n); };
+  const q = (id, itemId, n) => { const el = document.getElementById('q_' + id); el._it = n ? itemId : null; el.children[1].src = iconURL(mkI(itemId)); el.lastElementChild.textContent = n || ''; el.classList.toggle('none', !n); };
   const meds = countItem('bandage') + countItem('medkit') + countItem('antib') + countItem('pills'), food = countItem('beans') + countItem('snack') + countItem('mre') + countItem('veg'), dr = countItem('water') + countItem('soda');
   q('heal', countItem('bandage') ? 'bandage' : countItem('medkit') ? 'medkit' : countItem('antib') ? 'antib' : 'bandage', meds); q('eat', 'beans', food); q('drink', 'water', dr); q('throw', GS.eq.thr, countItem(GS.eq.thr));
   E.q_flash.classList.toggle('on', PL.flash); E.q_sneak.classList.toggle('on', PL.sneak); E.tSnk.classList.toggle('on', PL.sneak);
@@ -3127,21 +3139,23 @@ UI.act = function (a, d, el) {
 UI.esc = function () { if (!UI.playing) { if (UI.panel) UI.back(); return; } if (GS.dead) return; if (UI.panel) UI.back(); else UI.show('pause'); };
 UI.back = function () { if (UI.from && UI.from !== UI.panel) { const f = UI.from; UI.from = null; UI.show(f === 'title' ? null : f); if (f === 'title') { UI.panel = null; UI.$.panel.classList.add('hide'); UI.title(); } } else UI.close(); };
 UI.show = function (name, arg, from) { if (!name) return; UI.panel = name; UI.arg = arg; UI.sel = null; UI.tab = 0; UI.confirm = null; UI.from = from || null; UI.$.panel.classList.remove('hide'); IN.keys = {}; IN.mouseFire = false; IN.fireBtn = false; if (name === 'board') refreshOffers(false); if (name === 'trade') restock(); UI.render(); stickDraw(); };
-UI.close = function () { UI.panel = null; UI.from = null; UI.$.panel.classList.add('hide'); UI.$.panel.innerHTML = ''; IN.tap = {}; stickDraw(); };
+UI.close = function () { UI.tipHide(); UI.panel = null; UI.from = null; UI.$.panel.classList.add('hide'); UI.$.panel.innerHTML = ''; IN.tap = {}; stickDraw(); };
 // ---- panel pieces
-const cell = (it, act, i, extra) => `<button class="cell ${extra || ''}" data-act="${act}" data-i="${i}" title="${esc(invName(it))}"><img src="${iconURL(it)}" alt="">${it.k === 'i' && it.n > 1 ? '<b>' + it.n + '</b>' : ''}${it.k === 'w' ? '<i style="background:' + RAR[it.r].c + '"></i>' + (it.sil ? '<u>S</u>' : '') : ''}</button>`;
-const emptyCell = lab => `<div class="cell empty">${lab ? '<b style="left:3px;right:auto;color:#5c5560">' + lab + '</b>' : ''}</div>`;
+const tipOf = it => { UI.tips.push(it); return UI.tips.length - 1; };
+const cell = (it, act, i, extra) => `<button class="cell ${extra || ''}" data-act="${act}" data-i="${i}" data-tip="${tipOf(it)}"><span class="ic"><img src="${iconURL(it)}" alt="">${it.k === 'i' && it.n > 1 ? '<b>' + it.n + '</b>' : ''}${it.k === 'w' && it.sil ? '<u>S</u>' : ''}</span><span class="nm" ${it.k === 'w' ? 'style="color:' + RAR[it.r].c + '"' : ''}>${esc(invName(it))}</span>${it.k === 'w' ? '<i style="background:' + RAR[it.r].c + '"></i>' : ''}</button>`;
+const emptyCell = lab => `<div class="cell empty"><span class="ic"></span><span class="nm">${lab || ''}</span></div>`;
 const loud = n => n < 60 ? 'silent' : n < 150 ? 'quiet' : n < 330 ? 'loud' : 'very loud';
 function itemInfo(it) {
   if (it.k === 'w') { const d = WEAP[it.id]; return `<div class="n" style="color:${RAR[it.r].c}">${esc(d.name)}${it.sil ? ' (suppressed)' : ''}</div><small>${RAR[it.r].n} ${CLSN[d.cls].toLowerCase()} · worth ${money(invVal(it))}</small><small>Damage ${round(wDmg(it))}${d.pellets ? ' × ' + d.pellets : ''} · ${d.rate} per second${d.mag ? ' · ' + d.mag + ' rounds · ' + wReload(it).toFixed(1) + 's reload' : ''}</small><small>Noise: ${loud(wNoise(it))}</small>`; }
-  const d = ITEMS[it.id]; return `<div class="n">${esc(d.name)}${it.n > 1 ? ' × ' + it.n : ''}</div><small>${esc(d.desc)}</small>${d.val ? '<small>Worth ' + money(d.val) + ' each</small>' : ''}`;
+  const d = ITEMS[it.id], fx = []; if (d.hp) fx.push('Health +' + d.hp); if (d.hun) fx.push('Food +' + d.hun); if (d.thi) fx.push('Water +' + d.thi); if (d.sta) fx.push('Stamina +' + d.sta); if (d.inf) fx.push('Infection ' + d.inf);
+  return `<div class="n">${esc(d.name)}${it.n > 1 ? ' × ' + it.n : ''}</div><small>${esc(d.desc)}</small>${fx.length ? '<small>' + fx.join(' · ') + '</small>' : ''}${d.val ? '<small>Worth ' + money(d.val) + (it.n > 1 ? ' each' : '') + ' · sells for ' + money(floor(d.val * SELL_MULT)) + '</small>' : ''}`;
 }
 const head = (t, extra) => `<header><h2>${t}</h2>${extra || ''}<button class="x" data-act="close">X</button></header>`;
 const loadoutCells = act => CLS.map(c => GS.eq[c] ? cell(GS.eq[c], act, c, UI.sel && UI.sel.src === 'eq' && UI.sel.i === c ? 'sel' : '') : emptyCell(CLSN[c].slice(0, 3).toUpperCase())).join('') + (GS.eq.armor ? cell(mkI('armor' + GS.eq.armor), act, 'armor', UI.sel && UI.sel.i === 'armor' ? 'sel' : '') : emptyCell('ARM')) + (GS.eq.pack ? cell(mkI('pack' + GS.eq.pack), act, 'pack', UI.sel && UI.sel.i === 'pack' ? 'sel' : '') : emptyCell('BAG'));
 const invCells = act => GS.inv.map((it, i) => cell(it, act, i, UI.sel && UI.sel.src === 'inv' && UI.sel.i === i ? 'sel' : '')).join('') + Array(max(0, invCap() - GS.inv.length)).fill(emptyCell()).join('');
 const PANELS = {
   inv() {
-    const s = UI.sel; let det = '<small class="dim">Tap something to see what it does.</small>';
+    const s = UI.sel; let det = '<small class="dim">' + (IN.touch ? 'Tap something to use it. Press and hold to read what it is.' : 'Click something to use it. Hover over it to read what it is.') + '</small>';
     if (s && s.src === 'inv' && GS.inv[s.i]) { const it = GS.inv[s.i], ty = it.k === 'i' ? ITEMS[it.id].type : 'w', verb = ty === 'w' || ty === 'armor' || ty === 'pack' ? 'Equip' : ty === 'food' ? 'Eat' : ty === 'drink' ? 'Drink' : ty === 'med' ? 'Use' : ty === 'mod' ? 'Fit to held gun' : ty === 'throw' ? 'Ready to throw' : ''; det = itemInfo(it) + '<div class="btns">' + (verb ? `<button class="btn pri sm" data-act="use" data-i="${s.i}">${verb}</button>` : '') + `<button class="btn sm" data-act="drop" data-i="${s.i}">Drop${it.k === 'i' && it.n > 1 ? ' one' : ''}</button>` + (it.k === 'i' && it.n > 1 ? `<button class="btn sm" data-act="drop" data-all="1" data-i="${s.i}">Drop all</button>` : '') + '</div>'; }
     else if (s && s.src === 'eq') { const it = s.i === 'armor' ? mkI('armor' + GS.eq.armor) : s.i === 'pack' ? mkI('pack' + GS.eq.pack) : GS.eq[s.i]; if (it && (it.k === 'w' || ITEMS[it.id])) det = itemInfo(it) + `<div class="btns"><button class="btn sm" data-act="uneq" data-i="${s.i}">Put in backpack</button></div>`; }
     return `<div class="win">${head('BACKPACK', moneyH(GS.cash))}<div class="body"><div class="cols"><div><h3>Carrying now</h3><div class="grid">${loadoutCells('sel" data-src="eq')}</div><div class="btns"><button class="btn gold" data-act="best">Equip best <span class="kh">B</span></button></div><div class="detail">${det}</div></div><div><h3>Backpack ${GS.inv.length} / ${invCap()}</h3><div class="grid">${invCells('sel" data-src="inv')}</div><p class="dim" style="margin-top:8px;font-size:.85em">Die out there and everything on this screen is gone. The stash in the bunker is safe.</p></div></div></div></div>`;
@@ -3153,11 +3167,11 @@ const PANELS = {
     const k = UI.arg, t = TRADER[k], st = GS.sh.stock[k]; let b = '';
     if (UI.tab === 0) {
       if (k === 'medic') b += `<div class="row"><div class="g"><div class="n">Treatment</div><small>Cures the infection and restores full health.</small></div>${moneyH(treatCost())}<button class="btn sm pri" data-act="treat" ${GS.p.inf <= 0 && GS.p.hp >= 100 ? 'disabled' : ''}>Treat me</button></div>`;
-      st.guns.forEach((w, i) => { b += `<div class="row"><img src="${iconURL(w)}" alt=""><div class="g">${itemInfo(w)}</div>${moneyH(buyPrice(w))}<button class="btn sm pri" data-act="buygun" data-i="${i}" ${wallet() < buyPrice(w) ? 'disabled' : ''}>Buy</button></div>`; });
-      st.items.forEach((e, i) => { const it = mkI(e[0]), d = ITEMS[e[0]]; b += `<div class="row"><img src="${iconURL(it)}" alt=""><div class="g"><div class="n">${esc(d.name)}</div><small>${esc(d.desc)} · ${e[1]} left</small></div>${moneyH(buyPrice(it))}<button class="btn sm pri" data-act="buy" data-i="${i}" ${e[1] <= 0 || wallet() < buyPrice(it) ? 'disabled' : ''}>Buy</button></div>`; });
+      st.guns.forEach((w, i) => { b += `<div class="row" data-tip="${tipOf(w)}"><img src="${iconURL(w)}" alt=""><div class="g">${itemInfo(w)}</div>${moneyH(buyPrice(w))}<button class="btn sm pri" data-act="buygun" data-i="${i}" ${wallet() < buyPrice(w) ? 'disabled' : ''}>Buy</button></div>`; });
+      st.items.forEach((e, i) => { const it = mkI(e[0]), d = ITEMS[e[0]]; b += `<div class="row" data-tip="${tipOf(it)}"><img src="${iconURL(it)}" alt=""><div class="g"><div class="n">${esc(d.name)}</div><small>${esc(d.desc)} · ${e[1]} left</small></div>${moneyH(buyPrice(it))}<button class="btn sm pri" data-act="buy" data-i="${i}" ${e[1] <= 0 || wallet() < buyPrice(it) ? 'disabled' : ''}>Buy</button></div>`; });
     } else {
       b += `<div class="btns"><button class="btn gold" data-act="sellval">Sell all valuables</button></div>`;
-      GS.inv.forEach((it, i) => { const p = sellPrice(it); if (!p) return; b += `<div class="row"><img src="${iconURL(it)}" alt=""><div class="g"><div class="n" ${it.k === 'w' ? 'style="color:' + RAR[it.r].c + '"' : ''}>${esc(invName(it))}${it.k === 'i' && it.n > 1 ? ' × ' + it.n : ''}</div></div>${moneyH(p)}<button class="btn sm" data-act="sell" data-i="${i}">Sell</button>${it.k === 'i' && it.n > 1 ? `<button class="btn sm" data-act="sell" data-all="1" data-i="${i}">All</button>` : ''}</div>`; });
+      GS.inv.forEach((it, i) => { const p = sellPrice(it); if (!p) return; b += `<div class="row" data-tip="${tipOf(it)}"><img src="${iconURL(it)}" alt=""><div class="g"><div class="n" ${it.k === 'w' ? 'style="color:' + RAR[it.r].c + '"' : ''}>${esc(invName(it))}${it.k === 'i' && it.n > 1 ? ' × ' + it.n : ''}</div></div>${moneyH(p)}<button class="btn sm" data-act="sell" data-i="${i}">Sell</button>${it.k === 'i' && it.n > 1 ? `<button class="btn sm" data-act="sell" data-all="1" data-i="${i}">All</button>` : ''}</div>`; });
       if (!GS.inv.length) b += '<p class="dim">Your backpack is empty.</p>';
     }
     return `<div class="win nar">${head(esc(t.name.toUpperCase()) + ' · ' + esc(t.title), moneyH(wallet()))}<div class="body"><div class="tabs"><button data-act="tab" data-i="0" class="${UI.tab === 0 ? 'on' : ''}">BUY</button><button data-act="tab" data-i="1" class="${UI.tab === 1 ? 'on' : ''}">SELL</button></div>${b}<p class="dim" style="font-size:.85em;margin-top:8px">10 cash make 1 silver, 10 silver make 1 gold. Traders take any of it. Stock changes every morning.</p></div></div>`;
@@ -3213,7 +3227,7 @@ const PANELS = {
   death() { const d = UI.arg; return `<div class="win nar"><header><h2 style="color:#e0705c">YOU DIED</h2></header><div class="body"><p><b>${esc(d.cause)}.</b> Day ${d.day}.</p><div class="stat"><span>Lost with your body</span><b>${d.n} thing${d.n === 1 ? '' : 's'}, worth ${money(d.val)}</b></div><div class="stat"><span>Dead put down so far</span><b>${d.kills}</b></div><p class="dim" style="margin-top:8px">Your stash, your banked money and the shelter are untouched.</p><div class="btns"><button class="btn pri" data-act="respawn">Wake up in the bunker</button></div></div></div>`; }
 };
 UI.render = function () {
-  if (!UI.panel) return; const P = UI.$.panel, sc = $('.body', P), top = sc ? sc.scrollTop : 0; P.innerHTML = PANELS[UI.panel]();
+  if (!UI.panel) return; const P = UI.$.panel, sc = $('.body', P), top = sc ? sc.scrollTop : 0; UI.tips = []; UI.tipHide(); P.innerHTML = PANELS[UI.panel]();
   const nb = $('.body', P); if (nb) nb.scrollTop = top;
   if (UI.panel === 'map') { const c = document.getElementById('mapc'); if (c && MAPC) c.getContext('2d').drawImage(MAPC, 0, 0); }
 };
