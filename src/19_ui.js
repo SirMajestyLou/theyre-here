@@ -18,7 +18,7 @@ UI.build = function () {
  <div id="quick" class="pe">${[['heal', 'Q'], ['eat', 'Z'], ['drink', 'X'], ['throw', 'G']].map(([a, k]) => `<button class="qb" id="q_${a}" data-act="q_${a}" data-tipk="q:${a}"><u>${k}</u><img alt=""><b></b></button>`).join('')}<button class="qb tx" id="q_flash" data-act="q_flash"><u>F</u>LIGHT</button><button class="qb tx kh" id="q_sneak" data-act="q_sneak"><u>C</u>SNEAK</button></div>
  <button id="prompt" class="pe hide" data-act="interact"></button>
  <div id="act" class="hide"><span></span><div class="bar"><i></i></div></div>
- <button class="tb pe" id="tFire">FIRE</button><button class="tb pe" id="tRel" data-act="reload">RLD</button><button class="tb pe" id="tThr" data-act="throw">THROW</button><button class="tb pe" id="tSwp" data-act="next">SWAP</button><button class="tb pe" id="tRun">RUN</button><button class="tb pe" id="tSnk" data-act="q_sneak">SNEAK</button>
+ <button class="tb pe" id="tFire">FIRE</button><button class="tb pe" id="tRel" data-act="reload">RELOAD</button><button class="tb pe" id="tThr" data-act="throw">THROW</button><button class="tb pe" id="tSwp" data-act="next">SWAP</button><button class="tb pe" id="tRun">RUN</button><button class="tb pe" id="tSnk" data-act="q_sneak">SNEAK</button>
  <div id="toasts"></div><div id="picks"></div><div id="banner"><h2></h2><p></p></div><div id="fps"></div>
 </div>
 <div id="title" class="pe hide"></div><div id="panel" class="pe hide"></div><div id="tip" class="detail hide"></div><div id="fade"></div>`;
@@ -36,12 +36,13 @@ UI.build = function () {
   const tend = () => { clearTimeout(holdT); if (UI.tipHeld) { UI.tipHide(); setTimeout(() => { UI.tipHeld = false; }, 350); } }; $ui.addEventListener('touchend', tend); $ui.addEventListener('touchcancel', tend);
   $ui.addEventListener('input', e => { const el = e.target; if (el.dataset && el.dataset.cfg) UI.setCfg(el.dataset.cfg, el.type === 'range' ? +el.value : el.value, true); });
   $ui.addEventListener('change', e => { const el = e.target; if (el.dataset && el.dataset.cfg) UI.setCfg(el.dataset.cfg, el.type === 'range' ? +el.value : isNaN(+el.value) ? el.value : +el.value); });
-  // the fire button doubles as an aim stick: press to shoot, drag to steer the shots
-  const tf = UI.$.tFire; let fid = -1, fx = 0, fy = 0;
-  tf.addEventListener('touchstart', e => { e.preventDefault(); AU.init(); const t = e.changedTouches[0]; fid = t.identifier; fx = t.clientX; fy = t.clientY; IN.fireBtn = true; IN.tap.fire = true; tf.classList.add('on'); }, { passive: false });
-  tf.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === fid) { const dx = t.clientX - fx, dy = t.clientY - fy; if (hypot(dx, dy) > 14) { IN.ang = atan2(dy, dx); IN.lastAim = performance.now(); } } }, { passive: false });
-  const fend = e => { for (const t of e.changedTouches) if (t.identifier === fid) { fid = -1; IN.fireBtn = false; tf.classList.remove('on'); } }; tf.addEventListener('touchend', fend); tf.addEventListener('touchcancel', fend);
-  tf.addEventListener('mousedown', () => { IN.fireBtn = true; }); addEventListener('mouseup', () => { if (!IN.touch) IN.fireBtn = false; });
+  // the fire button is also the aim stick: drag it to aim without shooting, tap it to shoot
+  const tf = UI.$.tFire; let fid = -1, fx = 0, fy = 0, ft = 0, fmov = 0;
+  tf.addEventListener('touchstart', e => { e.preventDefault(); AU.init(); if (fid !== -1) return; const t = e.changedTouches[0]; fid = t.identifier; fx = t.clientX; fy = t.clientY; ft = performance.now(); fmov = 0; IN.fireBtn = true; tf.classList.add('on'); }, { passive: false });
+  tf.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === fid) { const dx = t.clientX - fx, dy = t.clientY - fy, d = hypot(dx, dy); fmov = max(fmov, d); if (d > 14) { IN.ang = atan2(dy, dx); IN.aimDist = 50 + min(1, d / stickR()) * 100; IN.lastAim = performance.now(); } } }, { passive: false });
+  const fend = e => { for (const t of e.changedTouches) if (t.identifier === fid) { fid = -1; IN.fireBtn = false; tf.classList.remove('on'); if (e.type === 'touchend' && fmov <= 14 && performance.now() - ft < 400) fireTap(); } };
+  tf.addEventListener('touchend', fend); tf.addEventListener('touchcancel', fend);
+  tf.addEventListener('mousedown', () => { if (!IN.touch) IN.fireBtn = true; }); addEventListener('mouseup', () => { if (!IN.touch) IN.fireBtn = false; });
   UI.$.tRun.addEventListener('touchstart', e => { e.preventDefault(); IN.sprintBtn = !IN.sprintBtn; UI.$.tRun.classList.toggle('on', IN.sprintBtn); }, { passive: false });
   if (IS_TOUCH) document.body.classList.add('touch');
   UI.applyCfg();
@@ -224,7 +225,7 @@ const PANELS = {
   help() {
     const t = IN.touch;
     return `<div class="win nar">${head('HOW TO PLAY')}<div class="body"><p><b>Leave the shelter, loot, come back alive.</b> Whatever you carry is lost if you die. Whatever reaches the bunker is safe.</p><p><b>They hunt by sound.</b> Running, gunfire, breaking glass and car alarms all pull the dead toward you. Watch the NOISE bar. Sneak, use blades, fit suppressors, throw an alarm clock the other way.</p>` +
-      (t ? `<p><b>Left thumb</b> moves. <b>Right thumb</b> aims without shooting. <b>Tap</b> the right side to fire once, or hold <b>FIRE</b> and drag it to keep shooting while you aim.</p><p><b>RLD</b> reloads, <b>SWAP</b> changes weapon, <b>RUN</b> and <b>SNEAK</b> toggle. The prompt above your thumbs searches, opens and trades. <b>BAG</b>, <b>MAP</b> and pause sit under the minimap.</p>` : `<p>${['<kbd>WASD</kbd> move', '<kbd>Mouse</kbd> aim', '<kbd>Click</kbd> attack', '<kbd>Shift</kbd> run', '<kbd>C</kbd> sneak', '<kbd>E</kbd> search, open, talk', '<kbd>R</kbd> reload', '<kbd>1</kbd>-<kbd>6</kbd> or wheel: weapons', '<kbd>G</kbd> or right click: throw', '<kbd>T</kbd> next throwable', '<kbd>F</kbd> flashlight', '<kbd>Q</kbd> heal', '<kbd>Z</kbd> eat', '<kbd>X</kbd> drink', '<kbd>B</kbd> equip best', '<kbd>Tab</kbd> backpack', '<kbd>M</kbd> map', '<kbd>Esc</kbd> pause'].join(' · ')}</p>`) +
+      (t ? `<p><b>Left thumb</b> moves. <b>Right thumb</b> aims without shooting: drag anywhere on the right side, or drag the <b>FIRE</b> button itself. Nothing shoots until you <b>tap</b>. A tap fires one shot, or a short burst with an automatic gun.</p><p><b>RELOAD</b> reloads, <b>SWAP</b> changes weapon, <b>RUN</b> and <b>SNEAK</b> toggle. The prompt above your thumbs searches, opens and trades. <b>BAG</b>, <b>MAP</b> and pause sit under the minimap.</p>` : `<p>${['<kbd>WASD</kbd> move', '<kbd>Mouse</kbd> aim', '<kbd>Click</kbd> attack', '<kbd>Shift</kbd> run', '<kbd>C</kbd> sneak', '<kbd>E</kbd> search, open, talk', '<kbd>R</kbd> reload', '<kbd>1</kbd>-<kbd>6</kbd> or wheel: weapons', '<kbd>G</kbd> or right click: throw', '<kbd>T</kbd> next throwable', '<kbd>F</kbd> flashlight', '<kbd>Q</kbd> heal', '<kbd>Z</kbd> eat', '<kbd>X</kbd> drink', '<kbd>B</kbd> equip best', '<kbd>Tab</kbd> backpack', '<kbd>M</kbd> map', '<kbd>Esc</kbd> pause'].join(' · ')}</p>`) +
       `<p><b>Keys and drills.</b> Green, purple and gold doors need a keycard of that colour. Safes need a drill, and drilling is loud.</p><p><b>The shelter.</b> Spend money at the workbench to raise its level: plots that make food, water and money while you play, turrets, stronger walls, better trader stock. Some nights the dead come to you.</p><p><b>Money.</b> 10 cash = 1 silver, 10 silver = 1 gold. You find all three.</p></div></div>`;
   },
   settings() {

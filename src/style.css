@@ -68,21 +68,23 @@ body.touch .qb u,body.touch .kh{display:none}
 .stick .knob{position:absolute;left:28%;top:28%;width:44%;height:44%;border-radius:50%;background:#e6dfd066;border:2px solid #000}
 .tb{position:absolute;border-radius:50%;background:#141116aa;border:2px solid #e6dfd066;color:#e6dfd0;font:600 calc(10px*var(--cs))/1 Pix,monospace;display:none;align-items:center;justify-content:center;opacity:var(--ca);width:calc(46px*var(--cs));height:calc(46px*var(--cs))}
 body.touch .tb{display:flex}.tb.on{background:#c2a03a99;border-color:#f0dc8c}.tb:active{background:#e6dfd055}
-#tFire{right:calc(18px + var(--sar));bottom:calc(30px + var(--sab));width:calc(74px*var(--cs));height:calc(74px*var(--cs));border-color:#d8604a;background:#7a1c1466;font-size:calc(13px*var(--cs))}
+#hud{--fb:calc(30px + var(--sab))}
+#tFire{right:calc(18px + var(--sar));bottom:var(--fb);width:calc(74px*var(--cs));height:calc(74px*var(--cs));border-color:#d8604a;background:#7a1c1466;font-size:calc(13px*var(--cs))}
 #tFire.on{background:#d8604a99}
-#tRel{right:calc(18px + 82px*var(--cs) + var(--sar));bottom:calc(22px + var(--sab))}
-#tThr{right:calc(14px + 76px*var(--cs) + var(--sar));bottom:calc(32px + 60px*var(--cs) + var(--sab))}
-#tSwp{right:calc(14px + var(--sar));bottom:calc(36px + 80px*var(--cs) + var(--sab))}
-#tRun{left:calc(14px + var(--sal));bottom:calc(64px + 96px*var(--cs) + var(--sab))}
-#tSnk{left:calc(20px + 50px*var(--cs) + var(--sal));bottom:calc(64px + 96px*var(--cs) + var(--sab))}
-body.lefty #tFire{right:auto;left:calc(18px + var(--sal))}body.lefty #tRel{right:auto;left:calc(18px + 82px*var(--cs) + var(--sal))}body.lefty #tThr{right:auto;left:calc(14px + 76px*var(--cs) + var(--sal))}body.lefty #tSwp{right:auto;left:calc(14px + var(--sal))}
-body.lefty #tRun{left:auto;right:calc(14px + var(--sar))}body.lefty #tSnk{left:auto;right:calc(20px + 50px*var(--cs) + var(--sar))}
+/* the other buttons fan out around FIRE, all under the aiming thumb: the movement thumb never has to leave its stick */
+#tRel{right:calc(18px + 93px*var(--cs) + var(--sar));bottom:calc(var(--fb) + 14px*var(--cs));width:calc(64px*var(--cs));border-radius:calc(23px*var(--cs))}
+#tRun{right:calc(18px + 76px*var(--cs) + var(--sar));bottom:calc(var(--fb) + 76px*var(--cs))}
+#tSwp{right:calc(18px + 14px*var(--cs) + var(--sar));bottom:calc(var(--fb) + 102px*var(--cs))}
+#tThr{right:calc(18px + 152px*var(--cs) + var(--sar));bottom:calc(var(--fb) + 70px*var(--cs))}
+#tSnk{right:calc(18px + 114px*var(--cs) + var(--sar));bottom:calc(var(--fb) + 114px*var(--cs))}
+body.lefty #tFire{right:auto;left:calc(18px + var(--sal))}body.lefty #tRel{right:auto;left:calc(18px + 93px*var(--cs) + var(--sal))}body.lefty #tRun{right:auto;left:calc(18px + 76px*var(--cs) + var(--sal))}body.lefty #tSwp{right:auto;left:calc(18px + 14px*var(--cs) + var(--sal))}
+body.lefty #tThr{right:auto;left:calc(18px + 152px*var(--cs) + var(--sal))}body.lefty #tSnk{right:auto;left:calc(18px + 114px*var(--cs) + var(--sal))}
 body.touch #quick{left:50%;transform:translateX(-50%);bottom:calc(6px + var(--sab))}
 body.touch #wpn{bottom:auto;top:calc(8px + var(--sat));left:50%}
 body.touch #toasts{top:calc(86px + var(--sat))}
 body.touch #prompt{bottom:calc(62px + 46px*var(--cs) + var(--sab));padding:10px 18px}
 body.touch #slots{display:none}body.touch #wcard{min-width:0;padding:2px 7px 2px 3px}body.touch #wcard img{width:30px;height:30px}
-@media (orientation:portrait){#tFire{bottom:calc(92px + var(--sab))}#tRel{bottom:calc(84px + var(--sab))}#tThr{bottom:calc(92px + 54px*var(--cs) + var(--sab))}#tSwp{bottom:calc(98px + 80px*var(--cs) + var(--sab))}#tRun,#tSnk{bottom:calc(120px + 100px*var(--cs) + var(--sab))}
+@media (orientation:portrait){#hud{--fb:calc(92px + var(--sab))}
  body.touch #wpn{top:calc(60px + var(--sat))}body.touch #toasts{top:calc(128px + var(--sat))}body.touch #prompt{bottom:calc(200px + 80px*var(--cs) + var(--sab))}#qtrack{font-size:.76em}}
 @media (orientation:landscape) and (max-height:480px){#qtrack{display:none}#hud .tl{width:clamp(110px,19vw,170px)}#noise{margin-top:3px}}
 /* ---------- panels */

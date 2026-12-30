@@ -2,7 +2,7 @@
 const $c = document.getElementById('c'), ctx = $c.getContext('2d', { alpha: false }), $ui = document.getElementById('ui');
 const IN = {
   mx: 0, my: 0, ang: 0, aimDist: 90, fire: false, sprint: false, tap: {}, keys: {}, touch: IS_TOUCH, mouseX: 0, mouseY: 0, lastAim: -9,
-  L: { id: -1, ox: 0, oy: 0, x: 0, y: 0, on: false }, Rs: { id: -1, ox: 0, oy: 0, x: 0, y: 0, on: false, t0: 0, moved: 0, mag: 0 }, fireBtn: false, edge: false
+  L: { id: -1, ox: 0, oy: 0, x: 0, y: 0, on: false }, Rs: { id: -1, ox: 0, oy: 0, x: 0, y: 0, on: false, t0: 0, moved: 0, mag: 0 }, fireBtn: false, edge: false, burstT: 0
 };
 const KEYMAP = { e: 'interact', r: 'reload', f: 'flash', q: 'heal', z: 'eat', x: 'drink', g: 'throw', t: 'cycleThrow', c: 'sneak', control: 'sneak', tab: 'inv', i: 'inv', m: 'map', escape: 'esc', p: 'esc', b: 'best', ' ': 'interact', enter: 'interact' };
 function onKey(e, down) {
@@ -19,6 +19,8 @@ $c.addEventListener('mousedown', e => { AU.init(); IN.mouseX = e.clientX; IN.mou
 addEventListener('mouseup', e => { if (e.button === 0) IN.mouseFire = false; });
 $c.addEventListener('contextmenu', e => e.preventDefault());
 $c.addEventListener('wheel', e => { IN.tap[e.deltaY > 0 ? 'next' : 'prev'] = true; e.preventDefault(); }, { passive: false });
+// a tap shoots once; an automatic gun lets off a short burst so it is still worth carrying on a phone
+function fireTap() { IN.tap.fire = true; const w = GS && GS.eq[GS.cur], d = w && WEAP[w.id]; if (d && d.auto) IN.burstT = performance.now() + min(420, 3200 / d.rate); }
 // ---- touch sticks: the left half of the screen moves, the right half aims. A quick tap on the aim side fires once.
 const stickR = () => 46 * CFG.ctlSize;
 function stickBase(side) { const w = innerWidth, h = innerHeight, r = stickR(), port = h > w, left = (side === 'L') !== !!CFG.lefty; return { x: left ? r + 34 + (port ? 0 : 20) : w - r - 34 - (port ? 0 : 20), y: h - r - (port ? 96 : 40) }; }
@@ -40,7 +42,7 @@ function touchMove(e) {
 }
 function touchEnd(e) {
   for (const t of e.changedTouches) for (const s of [IN.L, IN.Rs]) if (s.id === t.identifier) {
-    if (s === IN.Rs && s.moved < 12 && performance.now() - s.t0 < 260) IN.tap.fire = true;
+    if (s === IN.Rs && e.type === 'touchend' && s.moved < 12 && performance.now() - s.t0 < 300) fireTap();
     s.id = -1; s.on = false;
   }
   stickDraw();
@@ -66,7 +68,7 @@ function pollInput(dt) {
     IN.edge = false;
     if (A.on) { const dx = A.x - A.ox, dy = A.y - A.oy, d = hypot(dx, dy); A.mag = min(1, d / r); if (d > r * .22) { IN.ang = atan2(dy, dx); IN.aimDist = 50 + A.mag * 100; IN.lastAim = performance.now(); if (CFG.edgeFire && A.mag > .9) IN.edge = true; } }
     else if ((mx || my) && performance.now() - IN.lastAim > 1300 && !IN.fireBtn) IN.ang = atan2(my, mx);
-    IN.fire = IN.fireBtn || IN.edge; IN.sprint = IN.sprintBtn && hypot(mx, my) > .5;
+    IN.fire = IN.edge || performance.now() < IN.burstT; IN.sprint = IN.sprintBtn && hypot(mx, my) > .5;
   } else {
     mx = (k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0); my = (k.s || k.arrowdown ? 1 : 0) - (k.w || k.arrowup ? 1 : 0);
     const l = hypot(mx, my); if (l > 1) { mx /= l; my /= l; }

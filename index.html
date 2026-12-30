@@ -83,21 +83,23 @@ body.touch .qb u,body.touch .kh{display:none}
 .stick .knob{position:absolute;left:28%;top:28%;width:44%;height:44%;border-radius:50%;background:#e6dfd066;border:2px solid #000}
 .tb{position:absolute;border-radius:50%;background:#141116aa;border:2px solid #e6dfd066;color:#e6dfd0;font:600 calc(10px*var(--cs))/1 Pix,monospace;display:none;align-items:center;justify-content:center;opacity:var(--ca);width:calc(46px*var(--cs));height:calc(46px*var(--cs))}
 body.touch .tb{display:flex}.tb.on{background:#c2a03a99;border-color:#f0dc8c}.tb:active{background:#e6dfd055}
-#tFire{right:calc(18px + var(--sar));bottom:calc(30px + var(--sab));width:calc(74px*var(--cs));height:calc(74px*var(--cs));border-color:#d8604a;background:#7a1c1466;font-size:calc(13px*var(--cs))}
+#hud{--fb:calc(30px + var(--sab))}
+#tFire{right:calc(18px + var(--sar));bottom:var(--fb);width:calc(74px*var(--cs));height:calc(74px*var(--cs));border-color:#d8604a;background:#7a1c1466;font-size:calc(13px*var(--cs))}
 #tFire.on{background:#d8604a99}
-#tRel{right:calc(18px + 82px*var(--cs) + var(--sar));bottom:calc(22px + var(--sab))}
-#tThr{right:calc(14px + 76px*var(--cs) + var(--sar));bottom:calc(32px + 60px*var(--cs) + var(--sab))}
-#tSwp{right:calc(14px + var(--sar));bottom:calc(36px + 80px*var(--cs) + var(--sab))}
-#tRun{left:calc(14px + var(--sal));bottom:calc(64px + 96px*var(--cs) + var(--sab))}
-#tSnk{left:calc(20px + 50px*var(--cs) + var(--sal));bottom:calc(64px + 96px*var(--cs) + var(--sab))}
-body.lefty #tFire{right:auto;left:calc(18px + var(--sal))}body.lefty #tRel{right:auto;left:calc(18px + 82px*var(--cs) + var(--sal))}body.lefty #tThr{right:auto;left:calc(14px + 76px*var(--cs) + var(--sal))}body.lefty #tSwp{right:auto;left:calc(14px + var(--sal))}
-body.lefty #tRun{left:auto;right:calc(14px + var(--sar))}body.lefty #tSnk{left:auto;right:calc(20px + 50px*var(--cs) + var(--sar))}
+/* the other buttons fan out around FIRE, all under the aiming thumb: the movement thumb never has to leave its stick */
+#tRel{right:calc(18px + 93px*var(--cs) + var(--sar));bottom:calc(var(--fb) + 14px*var(--cs));width:calc(64px*var(--cs));border-radius:calc(23px*var(--cs))}
+#tRun{right:calc(18px + 76px*var(--cs) + var(--sar));bottom:calc(var(--fb) + 76px*var(--cs))}
+#tSwp{right:calc(18px + 14px*var(--cs) + var(--sar));bottom:calc(var(--fb) + 102px*var(--cs))}
+#tThr{right:calc(18px + 152px*var(--cs) + var(--sar));bottom:calc(var(--fb) + 70px*var(--cs))}
+#tSnk{right:calc(18px + 114px*var(--cs) + var(--sar));bottom:calc(var(--fb) + 114px*var(--cs))}
+body.lefty #tFire{right:auto;left:calc(18px + var(--sal))}body.lefty #tRel{right:auto;left:calc(18px + 93px*var(--cs) + var(--sal))}body.lefty #tRun{right:auto;left:calc(18px + 76px*var(--cs) + var(--sal))}body.lefty #tSwp{right:auto;left:calc(18px + 14px*var(--cs) + var(--sal))}
+body.lefty #tThr{right:auto;left:calc(18px + 152px*var(--cs) + var(--sal))}body.lefty #tSnk{right:auto;left:calc(18px + 114px*var(--cs) + var(--sal))}
 body.touch #quick{left:50%;transform:translateX(-50%);bottom:calc(6px + var(--sab))}
 body.touch #wpn{bottom:auto;top:calc(8px + var(--sat));left:50%}
 body.touch #toasts{top:calc(86px + var(--sat))}
 body.touch #prompt{bottom:calc(62px + 46px*var(--cs) + var(--sab));padding:10px 18px}
 body.touch #slots{display:none}body.touch #wcard{min-width:0;padding:2px 7px 2px 3px}body.touch #wcard img{width:30px;height:30px}
-@media (orientation:portrait){#tFire{bottom:calc(92px + var(--sab))}#tRel{bottom:calc(84px + var(--sab))}#tThr{bottom:calc(92px + 54px*var(--cs) + var(--sab))}#tSwp{bottom:calc(98px + 80px*var(--cs) + var(--sab))}#tRun,#tSnk{bottom:calc(120px + 100px*var(--cs) + var(--sab))}
+@media (orientation:portrait){#hud{--fb:calc(92px + var(--sab))}
  body.touch #wpn{top:calc(60px + var(--sat))}body.touch #toasts{top:calc(128px + var(--sat))}body.touch #prompt{bottom:calc(200px + 80px*var(--cs) + var(--sab))}#qtrack{font-size:.76em}}
 @media (orientation:landscape) and (max-height:480px){#qtrack{display:none}#hud .tl{width:clamp(110px,19vw,170px)}#noise{margin-top:3px}}
 /* ---------- panels */
@@ -2025,7 +2027,7 @@ function equipBest(useStash) {
 const $c = document.getElementById('c'), ctx = $c.getContext('2d', { alpha: false }), $ui = document.getElementById('ui');
 const IN = {
   mx: 0, my: 0, ang: 0, aimDist: 90, fire: false, sprint: false, tap: {}, keys: {}, touch: IS_TOUCH, mouseX: 0, mouseY: 0, lastAim: -9,
-  L: { id: -1, ox: 0, oy: 0, x: 0, y: 0, on: false }, Rs: { id: -1, ox: 0, oy: 0, x: 0, y: 0, on: false, t0: 0, moved: 0, mag: 0 }, fireBtn: false, edge: false
+  L: { id: -1, ox: 0, oy: 0, x: 0, y: 0, on: false }, Rs: { id: -1, ox: 0, oy: 0, x: 0, y: 0, on: false, t0: 0, moved: 0, mag: 0 }, fireBtn: false, edge: false, burstT: 0
 };
 const KEYMAP = { e: 'interact', r: 'reload', f: 'flash', q: 'heal', z: 'eat', x: 'drink', g: 'throw', t: 'cycleThrow', c: 'sneak', control: 'sneak', tab: 'inv', i: 'inv', m: 'map', escape: 'esc', p: 'esc', b: 'best', ' ': 'interact', enter: 'interact' };
 function onKey(e, down) {
@@ -2042,6 +2044,8 @@ $c.addEventListener('mousedown', e => { AU.init(); IN.mouseX = e.clientX; IN.mou
 addEventListener('mouseup', e => { if (e.button === 0) IN.mouseFire = false; });
 $c.addEventListener('contextmenu', e => e.preventDefault());
 $c.addEventListener('wheel', e => { IN.tap[e.deltaY > 0 ? 'next' : 'prev'] = true; e.preventDefault(); }, { passive: false });
+// a tap shoots once; an automatic gun lets off a short burst so it is still worth carrying on a phone
+function fireTap() { IN.tap.fire = true; const w = GS && GS.eq[GS.cur], d = w && WEAP[w.id]; if (d && d.auto) IN.burstT = performance.now() + min(420, 3200 / d.rate); }
 // ---- touch sticks: the left half of the screen moves, the right half aims. A quick tap on the aim side fires once.
 const stickR = () => 46 * CFG.ctlSize;
 function stickBase(side) { const w = innerWidth, h = innerHeight, r = stickR(), port = h > w, left = (side === 'L') !== !!CFG.lefty; return { x: left ? r + 34 + (port ? 0 : 20) : w - r - 34 - (port ? 0 : 20), y: h - r - (port ? 96 : 40) }; }
@@ -2063,7 +2067,7 @@ function touchMove(e) {
 }
 function touchEnd(e) {
   for (const t of e.changedTouches) for (const s of [IN.L, IN.Rs]) if (s.id === t.identifier) {
-    if (s === IN.Rs && s.moved < 12 && performance.now() - s.t0 < 260) IN.tap.fire = true;
+    if (s === IN.Rs && e.type === 'touchend' && s.moved < 12 && performance.now() - s.t0 < 300) fireTap();
     s.id = -1; s.on = false;
   }
   stickDraw();
@@ -2089,7 +2093,7 @@ function pollInput(dt) {
     IN.edge = false;
     if (A.on) { const dx = A.x - A.ox, dy = A.y - A.oy, d = hypot(dx, dy); A.mag = min(1, d / r); if (d > r * .22) { IN.ang = atan2(dy, dx); IN.aimDist = 50 + A.mag * 100; IN.lastAim = performance.now(); if (CFG.edgeFire && A.mag > .9) IN.edge = true; } }
     else if ((mx || my) && performance.now() - IN.lastAim > 1300 && !IN.fireBtn) IN.ang = atan2(my, mx);
-    IN.fire = IN.fireBtn || IN.edge; IN.sprint = IN.sprintBtn && hypot(mx, my) > .5;
+    IN.fire = IN.edge || performance.now() < IN.burstT; IN.sprint = IN.sprintBtn && hypot(mx, my) > .5;
   } else {
     mx = (k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0); my = (k.s || k.arrowdown ? 1 : 0) - (k.w || k.arrowup ? 1 : 0);
     const l = hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
@@ -2576,7 +2580,7 @@ function die(kind) {
   GS.p.hp = 0; GS.dead = true; GS.stats.deaths++; PL.act = null; sfx('die'); shake(6);
   let val = GS.cash, n = 0; for (const it of GS.inv) { val += invVal(it) * (it.n || 1); n += it.n || 1; } for (const c of CLS) if (GS.eq[c]) { val += invVal(GS.eq[c]); n++; }
   const cause = kind === 'bite' ? 'Torn apart by the dead' : kind === 'shot' ? 'Shot by the living' : kind === 'blast' ? 'Caught in a blast' : kind === 'fire' ? 'Burned' : kind === 'infection' ? 'The infection won' : kind === 'hunger' ? 'Starved' : kind === 'thirst' ? 'Died of thirst' : 'Dead';
-  bus.emit('death'); saveGame(); UI.death({ cause, val, n, day: GS.day, kills: GS.stats.kills });
+  bus.emit('death'); saveGame(); cloudPush(true); UI.death({ cause, val, n, day: GS.day, kills: GS.stats.kills });
 }
 function clearWorldEnts() { ZS.length = HS.length = PJ.length = FIRES.length = DECOYS.length = ALARMS.length = DROPS.length = FX.length = TR.length = NR.length = DL.length = NUMS.length = MARKS.length = 0; POP.clear(); for (const r of W.humans) r.live = false; SIEGE.on = false; }
 function respawn() {
@@ -2585,7 +2589,7 @@ function respawn() {
   if (GS.clock > 7.5) GS.day++; GS.clock = 7.5; newDay(true);
   clearWorldEnts(); CORPSES.length = 0;
   const anyW = GS.stash.some(it => it.k === 'w'); if (!anyW) { GS.eq.melee = mkW('knife', 0); GS.eq.pistol = mkW('pistol', 0); GS.eq.melee.np = GS.eq.pistol.np = 1; GS.cur = 'pistol'; GS.inv.push(mkI('bandage', 1), mkI('water', 1), mkI('beans', 1)); toast('Ortega left you a knife and a pistol. "Last time."', 'good'); }
-  GS.dead = false; gateSet(false); CAM.x = PL.x; CAM.y = PL.y; FLOWDIRTY = true; saveGame(); bus.emit('loadout');
+  GS.dead = false; gateSet(false); CAM.x = PL.x; CAM.y = PL.y; FLOWDIRTY = true; saveGame(); cloudPush(true); bus.emit('loadout');
 }
 // ---- time
 function newDay(quiet) {
@@ -3015,7 +3019,7 @@ UI.build = function () {
  <div id="quick" class="pe">${[['heal', 'Q'], ['eat', 'Z'], ['drink', 'X'], ['throw', 'G']].map(([a, k]) => `<button class="qb" id="q_${a}" data-act="q_${a}" data-tipk="q:${a}"><u>${k}</u><img alt=""><b></b></button>`).join('')}<button class="qb tx" id="q_flash" data-act="q_flash"><u>F</u>LIGHT</button><button class="qb tx kh" id="q_sneak" data-act="q_sneak"><u>C</u>SNEAK</button></div>
  <button id="prompt" class="pe hide" data-act="interact"></button>
  <div id="act" class="hide"><span></span><div class="bar"><i></i></div></div>
- <button class="tb pe" id="tFire">FIRE</button><button class="tb pe" id="tRel" data-act="reload">RLD</button><button class="tb pe" id="tThr" data-act="throw">THROW</button><button class="tb pe" id="tSwp" data-act="next">SWAP</button><button class="tb pe" id="tRun">RUN</button><button class="tb pe" id="tSnk" data-act="q_sneak">SNEAK</button>
+ <button class="tb pe" id="tFire">FIRE</button><button class="tb pe" id="tRel" data-act="reload">RELOAD</button><button class="tb pe" id="tThr" data-act="throw">THROW</button><button class="tb pe" id="tSwp" data-act="next">SWAP</button><button class="tb pe" id="tRun">RUN</button><button class="tb pe" id="tSnk" data-act="q_sneak">SNEAK</button>
  <div id="toasts"></div><div id="picks"></div><div id="banner"><h2></h2><p></p></div><div id="fps"></div>
 </div>
 <div id="title" class="pe hide"></div><div id="panel" class="pe hide"></div><div id="tip" class="detail hide"></div><div id="fade"></div>`;
@@ -3033,12 +3037,13 @@ UI.build = function () {
   const tend = () => { clearTimeout(holdT); if (UI.tipHeld) { UI.tipHide(); setTimeout(() => { UI.tipHeld = false; }, 350); } }; $ui.addEventListener('touchend', tend); $ui.addEventListener('touchcancel', tend);
   $ui.addEventListener('input', e => { const el = e.target; if (el.dataset && el.dataset.cfg) UI.setCfg(el.dataset.cfg, el.type === 'range' ? +el.value : el.value, true); });
   $ui.addEventListener('change', e => { const el = e.target; if (el.dataset && el.dataset.cfg) UI.setCfg(el.dataset.cfg, el.type === 'range' ? +el.value : isNaN(+el.value) ? el.value : +el.value); });
-  // the fire button doubles as an aim stick: press to shoot, drag to steer the shots
-  const tf = UI.$.tFire; let fid = -1, fx = 0, fy = 0;
-  tf.addEventListener('touchstart', e => { e.preventDefault(); AU.init(); const t = e.changedTouches[0]; fid = t.identifier; fx = t.clientX; fy = t.clientY; IN.fireBtn = true; IN.tap.fire = true; tf.classList.add('on'); }, { passive: false });
-  tf.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === fid) { const dx = t.clientX - fx, dy = t.clientY - fy; if (hypot(dx, dy) > 14) { IN.ang = atan2(dy, dx); IN.lastAim = performance.now(); } } }, { passive: false });
-  const fend = e => { for (const t of e.changedTouches) if (t.identifier === fid) { fid = -1; IN.fireBtn = false; tf.classList.remove('on'); } }; tf.addEventListener('touchend', fend); tf.addEventListener('touchcancel', fend);
-  tf.addEventListener('mousedown', () => { IN.fireBtn = true; }); addEventListener('mouseup', () => { if (!IN.touch) IN.fireBtn = false; });
+  // the fire button is also the aim stick: drag it to aim without shooting, tap it to shoot
+  const tf = UI.$.tFire; let fid = -1, fx = 0, fy = 0, ft = 0, fmov = 0;
+  tf.addEventListener('touchstart', e => { e.preventDefault(); AU.init(); if (fid !== -1) return; const t = e.changedTouches[0]; fid = t.identifier; fx = t.clientX; fy = t.clientY; ft = performance.now(); fmov = 0; IN.fireBtn = true; tf.classList.add('on'); }, { passive: false });
+  tf.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === fid) { const dx = t.clientX - fx, dy = t.clientY - fy, d = hypot(dx, dy); fmov = max(fmov, d); if (d > 14) { IN.ang = atan2(dy, dx); IN.aimDist = 50 + min(1, d / stickR()) * 100; IN.lastAim = performance.now(); } } }, { passive: false });
+  const fend = e => { for (const t of e.changedTouches) if (t.identifier === fid) { fid = -1; IN.fireBtn = false; tf.classList.remove('on'); if (e.type === 'touchend' && fmov <= 14 && performance.now() - ft < 400) fireTap(); } };
+  tf.addEventListener('touchend', fend); tf.addEventListener('touchcancel', fend);
+  tf.addEventListener('mousedown', () => { if (!IN.touch) IN.fireBtn = true; }); addEventListener('mouseup', () => { if (!IN.touch) IN.fireBtn = false; });
   UI.$.tRun.addEventListener('touchstart', e => { e.preventDefault(); IN.sprintBtn = !IN.sprintBtn; UI.$.tRun.classList.toggle('on', IN.sprintBtn); }, { passive: false });
   if (IS_TOUCH) document.body.classList.add('touch');
   UI.applyCfg();
@@ -3221,7 +3226,7 @@ const PANELS = {
   help() {
     const t = IN.touch;
     return `<div class="win nar">${head('HOW TO PLAY')}<div class="body"><p><b>Leave the shelter, loot, come back alive.</b> Whatever you carry is lost if you die. Whatever reaches the bunker is safe.</p><p><b>They hunt by sound.</b> Running, gunfire, breaking glass and car alarms all pull the dead toward you. Watch the NOISE bar. Sneak, use blades, fit suppressors, throw an alarm clock the other way.</p>` +
-      (t ? `<p><b>Left thumb</b> moves. <b>Right thumb</b> aims without shooting. <b>Tap</b> the right side to fire once, or hold <b>FIRE</b> and drag it to keep shooting while you aim.</p><p><b>RLD</b> reloads, <b>SWAP</b> changes weapon, <b>RUN</b> and <b>SNEAK</b> toggle. The prompt above your thumbs searches, opens and trades. <b>BAG</b>, <b>MAP</b> and pause sit under the minimap.</p>` : `<p>${['<kbd>WASD</kbd> move', '<kbd>Mouse</kbd> aim', '<kbd>Click</kbd> attack', '<kbd>Shift</kbd> run', '<kbd>C</kbd> sneak', '<kbd>E</kbd> search, open, talk', '<kbd>R</kbd> reload', '<kbd>1</kbd>-<kbd>6</kbd> or wheel: weapons', '<kbd>G</kbd> or right click: throw', '<kbd>T</kbd> next throwable', '<kbd>F</kbd> flashlight', '<kbd>Q</kbd> heal', '<kbd>Z</kbd> eat', '<kbd>X</kbd> drink', '<kbd>B</kbd> equip best', '<kbd>Tab</kbd> backpack', '<kbd>M</kbd> map', '<kbd>Esc</kbd> pause'].join(' · ')}</p>`) +
+      (t ? `<p><b>Left thumb</b> moves. <b>Right thumb</b> aims without shooting: drag anywhere on the right side, or drag the <b>FIRE</b> button itself. Nothing shoots until you <b>tap</b>. A tap fires one shot, or a short burst with an automatic gun.</p><p><b>RELOAD</b> reloads, <b>SWAP</b> changes weapon, <b>RUN</b> and <b>SNEAK</b> toggle. The prompt above your thumbs searches, opens and trades. <b>BAG</b>, <b>MAP</b> and pause sit under the minimap.</p>` : `<p>${['<kbd>WASD</kbd> move', '<kbd>Mouse</kbd> aim', '<kbd>Click</kbd> attack', '<kbd>Shift</kbd> run', '<kbd>C</kbd> sneak', '<kbd>E</kbd> search, open, talk', '<kbd>R</kbd> reload', '<kbd>1</kbd>-<kbd>6</kbd> or wheel: weapons', '<kbd>G</kbd> or right click: throw', '<kbd>T</kbd> next throwable', '<kbd>F</kbd> flashlight', '<kbd>Q</kbd> heal', '<kbd>Z</kbd> eat', '<kbd>X</kbd> drink', '<kbd>B</kbd> equip best', '<kbd>Tab</kbd> backpack', '<kbd>M</kbd> map', '<kbd>Esc</kbd> pause'].join(' · ')}</p>`) +
       `<p><b>Keys and drills.</b> Green, purple and gold doors need a keycard of that colour. Safes need a drill, and drilling is loud.</p><p><b>The shelter.</b> Spend money at the workbench to raise its level: plots that make food, water and money while you play, turrets, stronger walls, better trader stock. Some nights the dead come to you.</p><p><b>Money.</b> 10 cash = 1 silver, 10 silver = 1 gold. You find all three.</p></div></div>`;
   },
   settings() {
@@ -3287,6 +3292,16 @@ async function cloudFlush() {
   CLOUD.busy = false; if (CLOUD.dirty) cloudPush();
 }
 function cloudPush(now) { if (!CLOUD.doc) return; CLOUD.dirty = true; clearTimeout(CLOUD.timer); if (now) cloudFlush(); else CLOUD.timer = setTimeout(cloudFlush, 15000); }
+// When the page is refreshed under the player (an update going live), the current game is handed across the refresh,
+// so a death or a haul that had not reached the cloud yet is never rolled back.
+const HOT = { h: null, snap() { if (UI.playing && GS) saveGame(); return { save: store.get(SAVE_KEY) || '' }; } };
+function hotInit() {
+  try {
+    const h = window.claude && window.claude.hot; if (!h) return; HOT.h = h; if (h.snapshot) h.snapshot(HOT.snap);
+    const take = d => { if (d && typeof d.save === 'string' && d.save.length > 20 && saveStamp(d.save).at > saveStamp(store.get(SAVE_KEY) || '').at) { store.set(SAVE_KEY, d.save); if (!UI.playing && !UI.panel) UI.title(); } };
+    if (h.ready) h.ready(take); else take(h.data);
+  } catch (e) { }
+}
 
 // ===================================================================== main loop and drawing
 const PERF = { fps: 60, last: 0, acc: 0, saveT: 0, flowT: 0, ms: 0, lastFrame: 0 };
@@ -3413,7 +3428,7 @@ addEventListener('pagehide', () => { if (UI.playing && GS && !GS.dead) saveGame(
 // ---- boot
 loadCfg(); UI.build();
 const BOOT0 = performance.now(); buildLooks(); genWorld(); markUnreachable(); resetWorld(); indexBuildings(); buildMapImage(); newGame(); const genMs = performance.now() - BOOT0;
-fit(); UI.title(); cloudInit();
+fit(); UI.title(); hotInit(); cloudInit();
 if (/[?&](test|dev)/.test(location.search)) window.__TH = { W, RN, PL, ZS, HS, UI, IN, CFG, AU, CAM, PERF, SIEGE, POP, DROPS, FX, CORPSES, OBJ, LOOKS, G, WK, WEAP, ITEMS, genMs, get GS() { return GS; }, update, draw, fit, startGame, saveGame, loadGame, spawnZombie, noise, give, mkW, mkI, equipBest, explode, startSiege, rollLoot, bus, fireRay, hurtPlayer, respawn, sleep, makeQuest, QMAKE, interact, findTarget, buildFlow, flowAt, applyShelter, shelterUpgrade, restock, PANELS, throwItem, setWall, openDoor };
 if (!/[?&]test/.test(location.search)) requestAnimationFrame(loop);
 

@@ -123,6 +123,6 @@ addEventListener('pagehide', () => { if (UI.playing && GS && !GS.dead) saveGame(
 // ---- boot
 loadCfg(); UI.build();
 const BOOT0 = performance.now(); buildLooks(); genWorld(); markUnreachable(); resetWorld(); indexBuildings(); buildMapImage(); newGame(); const genMs = performance.now() - BOOT0;
-fit(); UI.title(); cloudInit();
+fit(); UI.title(); hotInit(); cloudInit();
 if (/[?&](test|dev)/.test(location.search)) window.__TH = { W, RN, PL, ZS, HS, UI, IN, CFG, AU, CAM, PERF, SIEGE, POP, DROPS, FX, CORPSES, OBJ, LOOKS, G, WK, WEAP, ITEMS, genMs, get GS() { return GS; }, update, draw, fit, startGame, saveGame, loadGame, spawnZombie, noise, give, mkW, mkI, equipBest, explode, startSiege, rollLoot, bus, fireRay, hurtPlayer, respawn, sleep, makeQuest, QMAKE, interact, findTarget, buildFlow, flowAt, applyShelter, shelterUpgrade, restock, PANELS, throwItem, setWall, openDoor };
 if (!/[?&]test/.test(location.search)) requestAnimationFrame(loop);

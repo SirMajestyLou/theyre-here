@@ -27,3 +27,13 @@ async function cloudFlush() {
   CLOUD.busy = false; if (CLOUD.dirty) cloudPush();
 }
 function cloudPush(now) { if (!CLOUD.doc) return; CLOUD.dirty = true; clearTimeout(CLOUD.timer); if (now) cloudFlush(); else CLOUD.timer = setTimeout(cloudFlush, 15000); }
+// When the page is refreshed under the player (an update going live), the current game is handed across the refresh,
+// so a death or a haul that had not reached the cloud yet is never rolled back.
+const HOT = { h: null, snap() { if (UI.playing && GS) saveGame(); return { save: store.get(SAVE_KEY) || '' }; } };
+function hotInit() {
+  try {
+    const h = window.claude && window.claude.hot; if (!h) return; HOT.h = h; if (h.snapshot) h.snapshot(HOT.snap);
+    const take = d => { if (d && typeof d.save === 'string' && d.save.length > 20 && saveStamp(d.save).at > saveStamp(store.get(SAVE_KEY) || '').at) { store.set(SAVE_KEY, d.save); if (!UI.playing && !UI.panel) UI.title(); } };
+    if (h.ready) h.ready(take); else take(h.data);
+  } catch (e) { }
+}
