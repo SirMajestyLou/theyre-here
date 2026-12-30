@@ -11,7 +11,7 @@ function die(kind) {
   GS.p.hp = 0; GS.dead = true; GS.stats.deaths++; PL.act = null; sfx('die'); shake(6);
   let val = GS.cash, n = 0; for (const it of GS.inv) { val += invVal(it) * (it.n || 1); n += it.n || 1; } for (const c of CLS) if (GS.eq[c]) { val += invVal(GS.eq[c]); n++; }
   const cause = kind === 'bite' ? 'Torn apart by the dead' : kind === 'shot' ? 'Shot by the living' : kind === 'blast' ? 'Caught in a blast' : kind === 'fire' ? 'Burned' : kind === 'infection' ? 'The infection won' : kind === 'hunger' ? 'Starved' : kind === 'thirst' ? 'Died of thirst' : 'Dead';
-  bus.emit('death'); UI.death({ cause, val, n, day: GS.day, kills: GS.stats.kills });
+  bus.emit('death'); saveGame(); UI.death({ cause, val, n, day: GS.day, kills: GS.stats.kills });
 }
 function clearWorldEnts() { ZS.length = HS.length = PJ.length = FIRES.length = DECOYS.length = ALARMS.length = DROPS.length = FX.length = TR.length = NR.length = DL.length = NUMS.length = MARKS.length = 0; POP.clear(); for (const r of W.humans) r.live = false; SIEGE.on = false; }
 function respawn() {
@@ -19,7 +19,7 @@ function respawn() {
   Object.assign(GS.p, { hp: 100, sta: 100, hun: 70, thi: 70, inf: 0 }); PL.x = W.shelter.spawn.x; PL.y = W.shelter.spawn.y; PL.act = null; PL.reloadT = 0; PL.flash = false; PL.sneak = false;
   if (GS.clock > 7.5) GS.day++; GS.clock = 7.5; newDay(true);
   clearWorldEnts(); CORPSES.length = 0;
-  const anyW = GS.stash.some(it => it.k === 'w'); if (!anyW) { GS.eq.melee = mkW('knife', 0); GS.eq.pistol = mkW('pistol', 0); GS.cur = 'pistol'; GS.inv.push(mkI('bandage', 1), mkI('water', 1), mkI('beans', 1)); toast('Ortega left you a knife and a pistol. "Last time."', 'good'); }
+  const anyW = GS.stash.some(it => it.k === 'w'); if (!anyW) { GS.eq.melee = mkW('knife', 0); GS.eq.pistol = mkW('pistol', 0); GS.eq.melee.np = GS.eq.pistol.np = 1; GS.cur = 'pistol'; GS.inv.push(mkI('bandage', 1), mkI('water', 1), mkI('beans', 1)); toast('Ortega left you a knife and a pistol. "Last time."', 'good'); }
   GS.dead = false; gateSet(false); CAM.x = PL.x; CAM.y = PL.y; FLOWDIRTY = true; saveGame(); bus.emit('loadout');
 }
 // ---- time
@@ -36,13 +36,15 @@ function tickTime(dt) {
   const d = darkAt(GS.clock); RN.dark = CFG.lighting ? d : 0; const dusk = d > 0 && d < 1 ? sin(d * PI) : 0;
   RN.amb[0] = lerp(255, 44, d) + dusk * 26; RN.amb[1] = lerp(255, 50, d) - dusk * 6; RN.amb[2] = lerp(255, 88, d) - dusk * 30;
 }
+const canSleep = () => GS.clock >= 19 || GS.clock < 5;
 function sleep() {
+  if (!canSleep()) { toast('You are not tired yet. The bed is for after dark (19:00).', 'bad'); sfx('deny'); return; }
   if (ZS.some(z => z.st === Z_CHASE) || GS.sh.underAttack > 0 || SIEGE.on) { toast('You cannot sleep with the dead at the walls.', 'bad'); sfx('deny'); return; }
   let h = GS.clock < 7 ? 7 - GS.clock : 31 - GS.clock; if (h < 1) h += 24; const through = GS.clock >= 19 || GS.clock < 5 || h > 9;
   const wake = through && GS.day >= 2 && chance(clamp(.18 + GS.sh.heat / 200, 0, .6)) && !GS.flags.noSiege;
   if (wake) { const until = GS.clock >= 19 ? (26 - GS.clock) : max(.5, 2 - GS.clock); h = min(h, until); }
   GS.clock += h; while (GS.clock >= 24) { GS.clock -= 24; GS.day++; newDay(true); }
-  GS.t += h * DAYLEN / 24 * .25; const p = GS.p; p.hun = max(12, p.hun - h * 2.6); p.thi = max(12, p.thi - h * 3.2); p.hp = min(100, p.hp + h * 7); p.inf = max(0, p.inf - h * 2.5); p.sta = 100;
+  GS.t += h * DAYLEN / 24 * .25; const p = GS.p; p.hun = max(12, p.hun - h * 2.6); p.thi = max(12, p.thi - h * 3.2); p.hp = min(100, p.hp + h * 7); p.inf = max(0, p.inf - h * 4); p.sta = 100;
   for (const k in GS.sh.plots) { const st = GS.sh.plots[k], P2 = PLOT[k]; if (P2.every) st.t += h * DAYLEN / 24 * .5; }
   clearWorldEnts(); UI.fade(wake ? 'You wake to hammering on the walls.' : 'Day ' + GS.day + '. ' + clockStr()); if (wake) startSiege(true); else if (through) GS.sh.lastAttack = GS.day;
   saveGame(); bus.emit('sleep');
@@ -124,10 +126,10 @@ function interact() {
   if (t.type === 'search' || t.type === 'drill') {
     const o = t.o, d = o.d, dur = t.type === 'drill' ? 8 : d.cont === 'supply' ? 2.4 : min(1.6, .55 + d.w * d.h * .13);
     PL.act = { type: t.type, o, t: 0, dur, x: PL.x, y: PL.y, tick: 0, label: t.type === 'drill' ? 'Drilling' : 'Searching' };
-    if (t.type === 'drill') { takeItem('drill'); toast('Drilling. It is loud. Stay close and hold them off.', 'bad'); bus.emit('loadout'); }
+    if (t.type === 'drill') { takeItem('drill'); saveGame(); toast('Drilling. It is loud. Stay close and hold them off.', 'bad'); bus.emit('loadout'); }
     else if (d.alarm && !o.alarmDone && hash2(o.id, GS.day * 31 + 7) % 100 < 13) { o.alarmDone = true; startAlarm(o); }
   }
-  else if (t.type === 'unlock') { takeItem('key' + t.tier); GS.unlocked.push([t.ty * MW + t.tx, GS.day]); sfx('key', t.tx * T + 8, t.ty * T + 8); openDoor(t.tx, t.ty, true); toast(ITEMS['key' + t.tier].name + ' used', 'good'); bus.emit('unlock', t); bus.emit('loadout'); }
+  else if (t.type === 'unlock') { takeItem('key' + t.tier); GS.unlocked.push([t.ty * MW + t.tx, GS.day]); setTimeout(saveGame, 0); sfx('key', t.tx * T + 8, t.ty * T + 8); openDoor(t.tx, t.ty, true); toast(ITEMS['key' + t.tier].name + ' used', 'good'); bus.emit('unlock', t); bus.emit('loadout'); }
   else if (t.type === 'open') openDoor(t.tx, t.ty);
   else if (t.type === 'close') { if (!closeDoor(t.tx, t.ty)) sfx('deny'); }
   else if (t.type === 'bed') UI.show('sleep');
@@ -145,6 +147,7 @@ function finishSearch(a) {
   let i = 0; while (i < items.length) { const it = items[i], left = give(it); if (left === 0) items.splice(i, 1); else { if (it.k === 'i') it.n = left; i++; } }
   if (items.length) { LOOTLEFT.set(o.id, items); toast('Backpack full. ' + items.length + ' thing' + (items.length > 1 ? 's' : '') + ' left behind.', 'bad'); }
   else { LOOTLEFT.delete(o.id); GS.looted[lootKey(o)] = GS.day; GS.stats.looted++; bus.emit('loot', { o, drill: a.type === 'drill' }); }
+  saveGame();   // what a search turned up is final
 }
 
 // ---- per-frame update
@@ -207,7 +210,7 @@ function updatePlayer(dt) {
   const far = hypot(PL.x - S.spawn.x, PL.y - S.spawn.y) / T; if (far > GS.stats.far) GS.stats.far = round(far);
   // body
   const dry = PL.sprint ? 1.7 : 1; p.hun = max(0, p.hun - .082 * dt); p.thi = max(0, p.thi - .105 * dt * dry);
-  if (p.inf > 0) { if (p.inf < 15) p.inf = max(0, p.inf - .05 * dt); else p.inf = min(100, p.inf + .034 * dt); }
+  if (p.inf > 0) { if (p.inf < 25) p.inf = max(0, p.inf - .05 * dt); else p.inf = min(100, p.inf + .03 * dt); }   // a light infection clears on its own; past a quarter it grows
   let drain = 0, why = ''; if (p.hun <= 0) { drain += .55; why = 'hunger'; } if (p.thi <= 0) { drain += .75; why = 'thirst'; } if (p.inf >= 100) { drain += 1.1; why = 'infection'; }
   if (drain) { p.hp -= drain * dt; if (p.hp <= 0) { die(why); return; } }
   else if (p.hp < 100 && PL.lastHurt > 7) p.hp = min(100, p.hp + (PL.safe ? 2.2 : (p.hun > 45 && p.thi > 45 && p.inf < 50 ? .4 : 0)) * dt);

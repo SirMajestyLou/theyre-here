@@ -27,7 +27,7 @@ function restock() {
   for (const k in TRADER) { const t = TRADER[k]; st[k] = { items: t.stock(l).filter(Boolean).map(e => [e[0], e[1]]), guns: [] }; if (t.guns) { const tier = l >= 8 ? 3 : l >= 4 ? 2 : 1, top = stockRar(l); for (let i = 0; i < 6; i++) { const w = rollWeapon(tier, 0, i >= 4); w.r = min(top, max(w.r, i === 0 ? top : irand(0, top))); w.sil = false; st[k].guns.push(w); } } }
 }
 const buyPrice = it => ceil(invVal(it) * (it.k === 'w' ? 2 : BUY_MULT));
-const sellPrice = it => it.k === 'i' && ITEMS[it.id].type === 'quest' ? 0 : floor(invVal(it) * SELL_MULT);
+const sellPrice = it => it.np || (it.k === 'i' && ITEMS[it.id].type === 'quest') ? 0 : floor(invVal(it) * SELL_MULT);
 function buyItem(kind, i) { const st = GS.sh.stock[kind], e = st.items[i]; if (!e || e[1] <= 0) return; const it = mkI(e[0], 1), p = buyPrice(it); if (!canFit(GS.inv, it, invCap())) { toast('Backpack full', 'bad'); sfx('deny'); return; } if (!spend(p)) { toast('Not enough money', 'bad'); sfx('deny'); return; } e[1]--; addTo(GS.inv, it, invCap()); sfx('cash'); bus.emit('loadout'); bus.emit('buy', it); }
 function buyGun(kind, i) { const st = GS.sh.stock[kind], w = st.guns[i]; if (!w) return; if (GS.inv.length >= invCap()) { toast('Backpack full', 'bad'); sfx('deny'); return; } if (!spend(buyPrice(w))) { toast('Not enough money', 'bad'); sfx('deny'); return; } st.guns.splice(i, 1); GS.inv.push(w); sfx('cash'); bus.emit('loadout'); bus.emit('buy', w); }
 function sellInv(i, all) { const it = GS.inv[i]; if (!it) return; const p = sellPrice(it); if (!p) { toast('Nobody wants that.', 'bad'); return; } const n = it.k === 'i' && all ? it.n : 1; GS.bank += p * n; GS.stats.cash += p * n; if (it.k === 'w' || it.n <= n) GS.inv.splice(i, 1); else it.n -= n; sfx('cash'); bus.emit('loadout'); bus.emit('sold', p * n); }
@@ -36,7 +36,8 @@ const treatCost = () => round(60 + GS.p.inf * 2.5 + (100 - GS.p.hp) * 1.2);
 function treat() { if (GS.p.inf <= 0 && GS.p.hp >= 100) { toast('You are in good shape.'); return; } if (!spend(treatCost())) { toast('Not enough money', 'bad'); sfx('deny'); return; } GS.p.inf = 0; GS.p.hp = 100; sfx('heal'); toast('Doc Imani patched you up', 'good'); }
 // ---- sieges
 function startSiege(real) {
-  const S = W.shelter, size = clamp(round(6 + GS.day * .9 + GS.sh.lvl * 1.6 + GS.sh.heat * .12), 6, 46); GS.sh.lastAttack = GS.day; GS.sh.heat *= .4;
+  const S = W.shelter, size = clamp(round(6 + GS.sh.lvl * 2.6 + min(GS.day, 20) * .4 + GS.sh.heat * .12), 6, 46);   // attacks grow with the shelter, not with the calendar
+  GS.sh.lastAttack = GS.day; GS.sh.heat *= .4;
   const near = hypot(PL.x - (S.x0 + S.x1) / 2 * T, PL.y - (S.y0 + S.y1) / 2 * T) < 900;
   if (!near && !real) {
     const def = GS.sh.turrets.reduce((a, b) => a + b, 0) * 5 + wallTier(GS.sh.lvl) * 4 + (GS.sh.plots.generator ? 3 : 0), br = clamp(round((size - def) / 6), 0, 6), ok = S.wall.filter(i => !GS.sh.broken.includes(i));
@@ -50,8 +51,8 @@ function siegeSpawn() {
   for (let k = 0; k < n; k++) for (let tries = 0; tries < 12; tries++) {
     const off = irand(12, 19), along = Math.random(); let tx, ty;
     if (side === 0) { tx = S.x0 + (S.x1 - S.x0) * along; ty = S.y0 - off; } else if (side === 2) { tx = S.x0 + (S.x1 - S.x0) * along; ty = S.y1 + off; } else if (side === 3) { tx = S.x0 - off; ty = S.y0 + (S.y1 - S.y0) * along; } else { tx = S.x1 + off; ty = S.y0 + (S.y1 - S.y0) * along; }
-    tx = round(tx); ty = round(ty); if (!inMap(tx, ty) || W.col[ty * MW + tx] || hypot(tx * T - PL.x, ty * T - PL.y) < 200 || ZS.length >= zcap()) continue;
-    const z = spawnZombie(zType(GS.day > 12 ? 3 : GS.day > 5 ? 2 : 1, true), tx * T + 8, ty * T + 8, {}); z.siege = true; z.st = Z_INVEST; z.tx = PL.atShelter ? PL.x : (S.x0 + S.x1) / 2 * T; z.ty = PL.atShelter ? PL.y : (S.y0 + S.y1) / 2 * T; z.tT = 90; SIEGE.left--; break;
+    tx = round(tx); ty = round(ty); if (!inMap(tx, ty) || W.col[ty * MW + tx] || hypot(tx * T - PL.x, ty * T - PL.y) < max(200, viewR()) || ZS.length >= zcap()) continue;
+    const z = spawnZombie(zType(GS.sh.lvl >= 9 ? 3 : GS.sh.lvl >= 5 ? 2 : 1, true), tx * T + 8, ty * T + 8, {}); z.siege = true; z.st = Z_INVEST; z.tx = PL.atShelter ? PL.x : (S.x0 + S.x1) / 2 * T; z.ty = PL.atShelter ? PL.y : (S.y0 + S.y1) / 2 * T; z.tT = 90; SIEGE.left--; break;
   }
 }
 function updateShelter(dt) {
@@ -66,7 +67,8 @@ function updateShelter(dt) {
     if (SIEGE.t <= 0 && SIEGE.left > 0) { SIEGE.t = rand(2.2, 4); siegeSpawn(); }
     if (SIEGE.tick <= 0) { SIEGE.tick = 1; let alive = 0; for (const z of ZS) if (z.siege && !z.dead) { alive++; if (z.st < Z_INVEST || (z.st === Z_INVEST && z.tT < 60)) { z.st = Z_INVEST; z.tx = PL.atShelter ? PL.x : (S.x0 + S.x1) / 2 * T; z.ty = PL.atShelter ? PL.y : (S.y0 + S.y1) / 2 * T; z.tT = 90; z.stuck = 0; } }
       SIEGE.alive = alive; const dawn = GS.clock >= 5.5 && GS.clock < 12;
-      if ((SIEGE.left <= 0 && alive === 0) || dawn || hypot(PL.x - S.spawn.x, PL.y - S.spawn.y) > 1500) { SIEGE.on = false; for (const z of ZS) z.siege = false; if (!GS.dead && !dawn) { const pay = SIEGE.total * (8 + sh.lvl * 4); GS.bank += pay; GS.stats.cash += pay; UI.banner('THE SHELTER HELD', 'The traders chip in ' + money(pay)); sfx('quest'); bus.emit('siegeWon'); saveGame(); } } }
+      const won = SIEGE.left <= 0 && alive === 0, fled = hypot(PL.x - S.spawn.x, PL.y - S.spawn.y) > 1500;
+      if (won || dawn || fled) { SIEGE.on = false; for (const z of ZS) z.siege = false; if (fled && !won) toast('You left the shelter to the dead. Nobody pays for that.', 'bad'); if (!GS.dead && won) { const pay = SIEGE.total * (8 + sh.lvl * 4); GS.bank += pay; GS.stats.cash += pay; UI.banner('THE SHELTER HELD', 'The traders chip in ' + money(pay)); sfx('quest'); bus.emit('siegeWon'); saveGame(); } } }
   }
   // turrets
   if (PL.atShelter || SIEGE.on || sh.underAttack > 0) for (const t of S.turrets) {

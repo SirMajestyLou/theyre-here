@@ -120,6 +120,7 @@ function updateZombies(dt) {
   PL.seenBy = chasing;
 }
 let FRAME = 0;
+const viewR = () => hypot(RN.vw || 0, RN.vh || 0) / 2 + 24;   // nothing may appear closer than the corner of the screen
 
 // ---- population: chunks near the player are filled, far ones forgotten (and slowly refill)
 const POP = new Map(), CST = new Map(), BCH = new Map();
@@ -134,7 +135,7 @@ function populate(key) {
   const want = []; rec.spawned = 0;
   for (let k = 0; k < nOut; k++) for (let tries = 0; tries < 8; tries++) {
     const tx = cx * CT + irand(0, CT - 1), ty = cy * CT + irand(0, CT - 1), i = ty * MW + tx, x = tx * T + 8, y = ty * T + 8;
-    if (W.col[i] || W.bld[i] || inShelter(x, y, 3) || baseAt(x, y, 1) || hypot(x - PL.x, y - PL.y) < 250) continue;
+    if (W.col[i] || W.bld[i] || inShelter(x, y, 3) || baseAt(x, y, 1) || hypot(x - PL.x, y - PL.y) < max(250, viewR())) continue;
     want.push([zType(zone, night), x, y, null]); break;
   }
   for (const b of (BCH.get(key) || [])) {
@@ -167,7 +168,7 @@ function updatePop(dt) {
     const S = W.shelter, nearHome = hypot(PL.x / T - (S.x0 + S.x1) / 2, PL.y / T - (S.y0 + S.y1) / 2) < 55;
     if (ZS.length < zcap() - 10 && !(nearHome && (!night || chance(.6))) && !GS.dead) {
       const cnt = irand(1, 1 + zone + (night ? 1 : 0));
-      for (let k = 0; k < cnt; k++) for (let tries = 0; tries < 10; tries++) { const a = rand(TAU), d = rand(270, 340), x = PL.x + cos(a) * d, y = PL.y + sin(a) * d, tx = tileOf(x), ty = tileOf(y); if (!inMap(tx, ty) || W.col[ty * MW + tx] || W.bld[ty * MW + tx] || inShelter(x, y, 3) || baseAt(x, y, 1)) continue; const z = spawnZombie(zType(zone, night), x, y, {}); z.st = Z_INVEST; z.tx = PL.x + rand(-70, 70); z.ty = PL.y + rand(-70, 70); z.tT = 26; break; }
+      for (let k = 0; k < cnt; k++) for (let tries = 0; tries < 10; tries++) { const a = rand(TAU), d = max(270, viewR()) + rand(0, 70), x = PL.x + cos(a) * d, y = PL.y + sin(a) * d, tx = tileOf(x), ty = tileOf(y); if (!inMap(tx, ty) || W.col[ty * MW + tx] || W.bld[ty * MW + tx] || inShelter(x, y, 3) || baseAt(x, y, 1)) continue; const z = spawnZombie(zType(zone, night), x, y, {}); z.st = Z_INVEST; z.tx = PL.x + rand(-70, 70); z.ty = PL.y + rand(-70, 70); z.tT = 26; break; }
     }
   }
 }
@@ -175,16 +176,16 @@ function updatePop(dt) {
 // ---- humans: they hold their ground and never leave it
 function spawnHumans(rec, bi) {
   const fl = GS.flags.hb || (GS.flags.hb = {}); let st = fl[bi]; if (!st || GS.day - st.day >= 2) st = fl[bi] = { day: GS.day, killed: 0 };
-  const n = max(0, rec.n - st.killed), def = HUMAN[rec.kind][rec.tier]; rec.live = true; rec.alarm = 0; rec.warnT = 0;
+  const n = max(0, rec.n - st.killed), def = HUMAN[rec.kind][rec.tier], hr0 = 400; rec.live = true; rec.alarm = 0; rec.hot = 0; rec.warnT = 0;
   for (let k = 0; k < n; k++) for (let tries = 0; tries < 30; tries++) {
-    const tx = irand(rec.x0 + 1, rec.x1 - 1), ty = irand(rec.y0 + 1, rec.y1 - 1), i = ty * MW + tx, x = tx * T + 8, y = ty * T + 8; if (W.col[i] || hypot(x - PL.x, y - PL.y) < 170) continue;
+    const tx = irand(rec.x0 + 1, rec.x1 - 1), ty = irand(rec.y0 + 1, rec.y1 - 1), i = ty * MW + tx, x = tx * T + 8, y = ty * T + 8; if (W.col[i] || hypot(x - PL.x, y - PL.y) < min(hr0, max(170, viewR()))) continue;
     const set = LOOKS[rec.kind], gun = def.alt && chance(.4) ? def.alt : def.gun;
     HS.push({ rec, bi, x, y, hp: def.hp, maxHp: def.hp, def, sheet: set[irand(0, set.length - 1)], gun, face: irand(0, 3), frame: 0, ang: rand(TAU), st: 0, cd: rand(1), burst: 0, react: 0, px: x, py: y, wait: rand(2, 8), flash: 0, dead: false, seeT: rand(.3), sees: false, lx: x, ly: y, moving: false, shotT: 0 }); break;
   }
 }
 function hurtHuman(h, dmg, ang, o) {
   if (h.dead) return; h.hp -= dmg; h.flash = .09; blood(h.x, h.y, ang, 3); sfx('splat', h.x, h.y, .5); dmgNum(h.x, h.y - 24, dmg, false);
-  h.rec.alarm = 14; h.st = 1; h.lx = PL.x; h.ly = PL.y;
+  h.rec.alarm = 14; h.rec.hot = 20; h.st = 1; h.lx = PL.x; h.ly = PL.y;
   if (h.hp <= 0) {
     h.dead = true; addCorpse(h.sheet, h.x, h.y, cos(ang) < 0); sfx('hurt', h.x, h.y, .7); if (CFG.blood) stain('blood', h.x - 14, h.y - 12, irand(0, 5));
     const st = GS.flags.hb && GS.flags.hb[h.bi]; if (st) st.killed++;
@@ -199,8 +200,8 @@ function updateHumans(dt) {
     BASET = .5;
     W.humans.forEach((rec, bi) => {
       const cx = clamp(PL.x, rec.x0 * T, rec.x1 * T), cy = clamp(PL.y, rec.y0 * T, rec.y1 * T), d = hypot(PL.x - cx, PL.y - cy);
-      if (d < 430 && !rec.live) spawnHumans(rec, bi); else if (d > 640 && rec.live) { rec.live = false; for (const h of HS) if (h.rec === rec) h.dead = true; }
-      if (rec.live) { if (rec.alarm > 0) rec.alarm -= .5; rec.warnT -= .5; if (d < 130 && d > 0 && rec.warnT <= 0 && HS.some(h => h.rec === rec && !h.dead)) { rec.warnT = 90; toast(rec.name + ': armed ' + (rec.kind === 'soldier' ? 'soldiers' : 'scavengers') + '. They shoot trespassers.', 'bad'); sfx('radio'); } }
+      const hr = max(430, viewR() + 70); if (d < hr && !rec.live) spawnHumans(rec, bi); else if (d > hr + 210 && rec.live) { rec.live = false; for (const h of HS) if (h.rec === rec) h.dead = true; }
+      if (rec.live) { if (rec.alarm > 0) rec.alarm -= .5; if (rec.hot > 0) rec.hot -= .5; rec.warnT -= .5; if (d < 130 && d > 0 && rec.warnT <= 0 && HS.some(h => h.rec === rec && !h.dead)) { rec.warnT = 90; toast(rec.name + ': armed ' + (rec.kind === 'soldier' ? 'soldiers' : 'scavengers') + '. They shoot trespassers.', 'bad'); sfx('radio'); } }
     });
   }
   for (const h of HS) {
@@ -209,7 +210,7 @@ function updateHumans(dt) {
     h.seeT -= dt;
     if (h.seeT <= 0) {
       h.seeT = .25; const inside = baseAt(PL.x, PL.y, 2) === rec, close = baseAt(PL.x, PL.y, 7) === rec;
-      h.sees = !GS.dead && d < 300 && (inside || (close && d < 170) || rec.alarm > 0) && canSee(h.x, h.y - 2, PL.x, PL.y - 2) && !(PL.sneak && d > 150 && rec.alarm <= 0 && RN.dark > .5);
+      h.sees = !GS.dead && d < (rec.hot > 0 ? 560 : 300) && (inside || (close && d < 170) || rec.alarm > 0) && canSee(h.x, h.y - 2, PL.x, PL.y - 2) && !(PL.sneak && d > 150 && rec.alarm <= 0 && RN.dark > .5);
       if (h.sees) { if (h.st === 0) { h.react = .55 + rand(.3); mark(h, '!', '#e0503c'); } h.st = 1; h.lx = PL.x; h.ly = PL.y; rec.alarm = max(rec.alarm, 8); }
       else if (rec.alarm > 0 && h.st === 0) { h.st = 1; h.lx = PL.x; h.ly = PL.y; }
       else if (rec.alarm <= 0 && h.st === 1 && !h.sees) { h.st = 0; h.wait = rand(1, 4); }
@@ -221,11 +222,11 @@ function updateHumans(dt) {
     if (tgt) {
       const ta = atan2(tgt.y - h.y, tgt.x - h.x), td = hypot(tgt.x - h.x, tgt.y - h.y); h.ang += angDiff(h.ang, ta) * min(1, dt * 9);
       if (h.react > 0) h.react -= dt;
-      else if (h.cd <= 0 && td < w.range * .85) {
+      else if (h.cd <= 0 && td < (tgt === PL && rec.hot > 0 ? 560 : w.range * .85)) {   // once shot at, they answer at any distance
         if (h.burst <= 0) h.burst = w.auto ? irand(3, 5) : w.pellets ? 1 : irand(1, 2);
         h.burst--; h.cd = h.burst > 0 ? 1 / w.rate : rand(.9, 1.7) * (w.pellets ? 1.4 : 1); h.shotT = .06;
         const mx = h.x + cos(h.ang) * 10, my = h.y - 3 + sin(h.ang) * 10;
-        for (let p = 0; p < (w.pellets || 1); p++) { const a = h.ang + (Math.random() - .5) * 2 * (h.def.acc + w.spread * .6 + (tgt === PL && PL.moving ? .05 : 0)); fireRay(mx, my, a, w.range, w.dmg * (tgt === PL ? .42 : 1), { owner: 'h', from: h }); tracer(mx, my - 6, HIT.x, HIT.y - 6, '#f6d890'); }
+        for (let p = 0; p < (w.pellets || 1); p++) { const a = h.ang + (Math.random() - .5) * 2 * (h.def.acc + w.spread * .6 + (tgt === PL && PL.moving ? .05 : 0) + (td > w.range ? .03 : 0)); fireRay(mx, my, a, max(w.range, td + 30), w.dmg * (tgt === PL ? .42 : 1), { owner: 'h', from: h }); tracer(mx, my - 6, HIT.x, HIT.y - 6, '#f6d890'); }
         sfx(w.snd, h.x, h.y); noise(h.x, h.y, w.noise, { npc: true, quiet: true }); dynLight(mx, my - 6, 46, '255,214,150', .9, .06);
       }
       if (tgt === PL) { if (td > 180) { mvx = cos(ta); mvy = sin(ta); sp = 46; } else if (td < 80) { mvx = -cos(ta); mvy = -sin(ta); sp = 40; } else { const s = (h.bi + floor(GS.t / 3)) & 1 ? 1 : -1; mvx = -sin(ta) * s; mvy = cos(ta) * s; sp = 22; } }

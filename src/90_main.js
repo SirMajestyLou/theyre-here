@@ -7,12 +7,17 @@ function fit() {
 function startGame(isNew) {
   if (isNew) { wipeSave(); newGame(); } else if (!loadGame()) newGame();
   clearWorldEnts(); CORPSES.length = 0; CST.clear(); LOOTLEFT.clear(); SWALL.clear(); WINHP.clear();
+  resetWorld();
   for (const u of GS.unlocked) if (W.wal[u[0]] === WK.DOOR) setWall(u[0] % MW, floor(u[0] / MW), WK.DOOR_O);
-  applyShelter(); restock(); refreshOffers(false);
+  applyShelter(); restock(); refreshOffers(false); purgeQuestItems();
+  const wasDead = GS.dead; if (wasDead) respawn();   // the game was closed on the death screen
   PL.x = GS.p.x; PL.y = GS.p.y; if (boxHit(PL.x, PL.y, 4, 1)) { PL.x = W.shelter.spawn.x; PL.y = W.shelter.spawn.y; }
   Object.assign(PL, { act: null, reloadT: 0, swing: 0, fireCd: .3, flash: false, sneak: false, noise: 0, lastHurt: 99, safe: W.bld[tileOf(PL.y) * MW + tileOf(PL.x)] === W.shelter.bunker.id, target: null });
   CAM.x = PL.x; CAM.y = PL.y - 8; FLOWDIRTY = true; UI.playing = true; UI.close(); UI.$.title.classList.add('hide'); UI.$.hud.classList.remove('hide'); UI.last = {}; IN.tap = {}; IN.sprintBtn = false; UI.$.tRun.classList.remove('on');
-  UI.fade(isNew ? 'Day 1. The bunker door is the only thing between you and them.' : 'Day ' + GS.day + '. ' + clockStr()); AU.init(); stickDraw(); bus.emit('loadout');
+  UI.fade(isNew ? 'Day 1. The bunker door is the only thing between you and them.' : wasDead ? 'Day ' + GS.day + '. You wake up in the bunker with nothing.' : 'Day ' + GS.day + '. ' + clockStr()); AU.init(); stickDraw(); bus.emit('loadout');
+  // quitting does not shake off a chase: whatever was after you is still close
+  if (GS.chase > 0 && !PL.safe) { const zone = zoneAt(tileOf(PL.x), tileOf(PL.y)); for (let k = 0; k < GS.chase; k++) for (let tries = 0; tries < 14; tries++) { const a = rand(TAU), d = rand(150, 250), x = PL.x + cos(a) * d, y = PL.y + sin(a) * d, tx = tileOf(x), ty = tileOf(y); if (!inMap(tx, ty) || W.col[ty * MW + tx] || inShelter(x, y, 2)) continue; const z = spawnZombie(zType(zone, isNight()), x, y, {}); z.st = Z_CHASE; z.lost = 0; z.react = 1.5; z.lx = PL.x; z.ly = PL.y; break; } }
+  GS.chase = 0;
 }
 function update(dt) {
   FRAME++; pollInput(dt);
@@ -103,9 +108,11 @@ function loop(t) {
   if (CFG.fpsCap && t - PERF.lastFrame < 1000 / CFG.fpsCap - 1.5) return;
   let dt = (t - PERF.last) / 1000; PERF.last = t; PERF.lastFrame = t; if (!(dt > 0)) dt = .016; PERF.fps = lerp(PERF.fps, 1 / max(dt, .001), .06);
   if (dt > .25) dt = .016;
-  if (UI.playing && !UI.panel && !document.hidden) { if (dt > .034) { update(dt / 2); update(dt / 2); } else update(dt); }
-  else pollInput(dt), IN.tap.esc && 0;
-  if (IN.tap.esc || IN.tap.inv || IN.tap.map) { const tp = IN.tap; IN.tap = {}; if (tp.esc) UI.esc(); else if (UI.playing && !GS.dead) { const p = tp.inv ? 'inv' : 'map'; if (UI.panel === p) UI.close(); else if (!UI.panel) UI.show(p); } }
+  // menu keys are picked out first: update() clears every tap when it is done with them
+  const menu = IN.tap.esc ? 'esc' : IN.tap.inv ? 'inv' : IN.tap.map ? 'map' : null; if (menu) IN.tap.esc = IN.tap.inv = IN.tap.map = false;
+  if (UI.playing && !UI.panel && !document.hidden && menu !== 'esc') { const n = min(8, ceil(dt / .034)); for (let i = 0; i < n && UI.playing && !UI.panel; i++) update(dt / n); }   // slow frames are cut into small steps so nothing skips through a wall
+  else pollInput(dt);
+  if (menu) { IN.tap = {}; if (menu === 'esc') UI.esc(); else if (UI.playing && !GS.dead) { if (UI.panel === menu) UI.close(); else if (!UI.panel) UI.show(menu); } }
   draw(dt); if (UI.playing) UI.hud(dt);
 }
 // keys that open menus must work while the game is paused, so they are read here too
@@ -115,7 +122,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && UI.
 addEventListener('pagehide', () => { if (UI.playing && GS && !GS.dead) saveGame(); });
 // ---- boot
 loadCfg(); UI.build();
-const BOOT0 = performance.now(); buildLooks(); genWorld(); markUnreachable(); indexBuildings(); buildMapImage(); newGame(); const genMs = performance.now() - BOOT0;
+const BOOT0 = performance.now(); buildLooks(); genWorld(); markUnreachable(); resetWorld(); indexBuildings(); buildMapImage(); newGame(); const genMs = performance.now() - BOOT0;
 fit(); UI.title(); cloudInit();
-window.__TH = { W, RN, PL, ZS, HS, UI, IN, CFG, AU, CAM, PERF, SIEGE, POP, DROPS, FX, CORPSES, OBJ, LOOKS, G, WK, WEAP, ITEMS, genMs, get GS() { return GS; }, update, draw, fit, startGame, saveGame, loadGame, spawnZombie, noise, give, mkW, mkI, equipBest, explode, startSiege, rollLoot, bus, fireRay, hurtPlayer, respawn, sleep, makeQuest, QMAKE, interact, findTarget, buildFlow, flowAt, applyShelter, shelterUpgrade, restock, PANELS, throwItem, setWall, openDoor };
+if (/[?&](test|dev)/.test(location.search)) window.__TH = { W, RN, PL, ZS, HS, UI, IN, CFG, AU, CAM, PERF, SIEGE, POP, DROPS, FX, CORPSES, OBJ, LOOKS, G, WK, WEAP, ITEMS, genMs, get GS() { return GS; }, update, draw, fit, startGame, saveGame, loadGame, spawnZombie, noise, give, mkW, mkI, equipBest, explode, startSiege, rollLoot, bus, fireRay, hurtPlayer, respawn, sleep, makeQuest, QMAKE, interact, findTarget, buildFlow, flowAt, applyShelter, shelterUpgrade, restock, PANELS, throwItem, setWall, openDoor };
 if (!/[?&]test/.test(location.search)) requestAnimationFrame(loop);

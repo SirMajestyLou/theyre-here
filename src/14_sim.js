@@ -10,7 +10,8 @@ const baseAt = (x, y, pad = 0) => { for (const h of W.humans) if (x >= (h.x0 - p
 
 // ---- doors, windows, walls
 let FLOWDIRTY = true;
-function setWall(tx, ty, kind) { const i = ty * MW + tx; W.wal[i] = kind; recol(i); dirtyTile(tx, ty); if (kind === 0 || kind === WK.DOOR_B || kind === WK.WINDOW_B) RN.gc.delete(floor(ty / CT) * CW + floor(tx / CT)); FLOWDIRTY = true; }
+const CHG = new Set();
+function setWall(tx, ty, kind) { const i = ty * MW + tx; CHG.add(i); W.wal[i] = kind; recol(i); dirtyTile(tx, ty); if (kind === 0 || kind === WK.DOOR_B || kind === WK.WINDOW_B) RN.gc.delete(floor(ty / CT) * CW + floor(tx / CT)); FLOWDIRTY = true; }
 const doorLocked = dr => dr && dr.lock && !GS.unlocked.some(u => u[0] === dr.y * MW + dr.x);
 function openDoor(tx, ty, quiet) { const i = ty * MW + tx; if (W.wal[i] !== WK.DOOR) return false; const dr = W.doors.get(i); if (doorLocked(dr)) return false; setWall(tx, ty, WK.DOOR_O); if (!quiet) { sfx('door', tx * T + 8, ty * T + 8); noise(tx * T + 8, ty * T + 8, 46); } return true; }
 function closeDoor(tx, ty) { const i = ty * MW + tx; if (W.wal[i] !== WK.DOOR_O) return false; for (const z of ZS) if (tileOf(z.x) === tx && tileOf(z.y) === ty) return false; if (tileOf(PL.x) === tx && tileOf(PL.y) === ty) return false; setWall(tx, ty, WK.DOOR); const dr = W.doors.get(i); if (dr) dr.hp = dr.ext ? 100 : 60; sfx('doorShut', tx * T + 8, ty * T + 8); noise(tx * T + 8, ty * T + 8, 40); return true; }
@@ -203,4 +204,14 @@ function markUnreachable() {
   let n = 0;
   for (const o of W.objs) { if (!o.d.cont) continue; let ok = false; for (let j = -2; j <= o.d.h + 1 && !ok; j++) for (let i = -2; i <= o.d.w + 1 && !ok; i++) { const tx = o.tx + i, ty = o.ty + j; if (inMap(tx, ty) && seen[ty * MW + tx]) ok = true; } if (!ok) { o.nl = 1; n++; } }
   return n;
+}
+
+// Doors kicked in, windows smashed, drums blown up: put the world back the way it was built before a game starts,
+// so nothing from one game (an opened keycard door, say) leaks into the next.
+function resetWorld() {
+  if (!W.wal0) { W.wal0 = W.wal.slice(); for (const dr of W.doors.values()) dr.hp0 = dr.hp; return; }
+  for (const i of CHG) { if (W.wal[i] !== W.wal0[i]) { W.wal[i] = W.wal0[i]; recol(i); const tx = i % MW, ty = floor(i / MW); dirtyTile(tx, ty); RN.gc.delete(floor(ty / CT) * CW + floor(tx / CT)); } }
+  CHG.clear(); for (const dr of W.doors.values()) dr.hp = dr.hp0;
+  for (const o of W.objs) { o.alarmDone = false; o.pend = false; if (o.off) { o.off = false; const d = o.d; for (let j = 0; j < d.h; j++) for (let i = 0; i < d.w; i++) { const k = (o.ty + j) * MW + o.tx + i; if (d.col) W.ocol[k] |= d.col; recol(k); } RN.gc.delete(floor(o.ty / CT) * CW + floor(o.tx / CT)); } }
+  FLOWDIRTY = true;
 }

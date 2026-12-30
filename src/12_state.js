@@ -20,13 +20,15 @@ function newGame() {
     inv: [mkI('beans', 2), mkI('water', 2), mkI('bandage', 2)], eq: { melee: mkW('knife', 0), pistol: mkW('pistol', 0), smg: null, shotgun: null, rifle: null, sniper: null, armor: 0, pack: 0, thr: 'decoy' }, cur: 'pistol',
     cash: 40, bank: 0, stash: [mkI('decoy', 2)],
     sh: { lvl: 1, plots: {}, turrets: [0, 0, 0, 0], broken: [], heat: 0, lastAttack: 0, stockDay: 0, stock: {} },
-    looted: {}, unlocked: [], quests: { offers: [], active: [], done: 0, seq: 1, day: 0 }, stats: { kills: 0, deaths: 0, cash: 0, looted: 0, quests: 0, far: 0, best: 0 }, flags: {}
+    dead: false, chase: 0, looted: {}, unlocked: [], quests: { offers: [], active: [], done: 0, seq: 1, day: 0 }, stats: { kills: 0, deaths: 0, cash: 0, looted: 0, quests: 0, far: 0, best: 0 }, flags: {}
   };
   return GS;
 }
 function saveGame() {
-  if (!GS || GS.dead) return false;
-  GS.p.x = round(PL.x); GS.p.y = round(PL.y); GS.savedAt = Date.now();
+  if (!GS) return false;
+  // a death is written down at once, so closing the game cannot undo it; so is a pack of the dead on your heels
+  if (!GS.dead) { GS.p.x = round(PL.x); GS.p.y = round(PL.y); let n = 0; if (!PL.safe) for (const z of ZS) if (!z.dead && z.st === Z_CHASE && hypot(z.x - PL.x, z.y - PL.y) < 330) n++; GS.chase = min(12, n); }
+  GS.savedAt = Date.now();
   const ok = store.set(SAVE_KEY, JSON.stringify(GS)); cloudPush(); return ok;
 }
 function hasSave() { const s = store.get(SAVE_KEY); return !!s && s.length > 20; }

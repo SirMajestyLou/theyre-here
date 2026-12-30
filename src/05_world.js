@@ -179,6 +179,8 @@ function mkBuilding(x, y, w, h, type, side, r, o = {}) {
     for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!W.wal[(dy + ay) * MW + dx + ax]) W.res[(dy + ay) * MW + dx + ax] = 1;
     if (lk) b.lock = max(b.lock || 0, lk);
   }
+  // a back door that happens to open into a locked room takes the same lock, or the keycard would be pointless
+  for (const dr of b.doors) { if (!dr.ext || dr === b.front || dr.lock) continue; const rm = roomAt(dr.x + [0, -1, 0, 1][dr.side], dr.y + [1, 0, -1, 0][dr.side]), lk = o.lock || (rm && rm.lock); if (lk) { dr.lock = lk; dr.hp = 400; setW(dr.x, dr.y, WK.DOOR, b.mat); } }
   // windows (never into a locked room)
   const win = (wx, wy, ix, iy) => { const k = wy * MW + wx; if (W.wal[k] !== WK.WALL || W.wal[iy * MW + ix]) return; const rm = roomAt(ix, iy); if (!rm || rm.lock) return; for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const kk = W.wal[(wy + ay) * MW + wx + ax]; if (kk >= WK.WINDOW && kk <= WK.DOOR_B) return; } setW(wx, wy, r.chance(.22 + zone * .06) ? WK.WINDOW_B : WK.WINDOW, b.mat); };
   if (!o.noWin && b.mat !== MAT.STEEL) {

@@ -79,11 +79,11 @@ body.touch .tb{display:flex}.tb.on{background:#c2a03a99;border-color:#f0dc8c}.tb
 #tFire{right:calc(18px + var(--sar));bottom:calc(30px + var(--sab));width:calc(74px*var(--cs));height:calc(74px*var(--cs));border-color:#d8604a;background:#7a1c1466;font-size:calc(13px*var(--cs))}
 #tFire.on{background:#d8604a99}
 #tRel{right:calc(18px + 82px*var(--cs) + var(--sar));bottom:calc(22px + var(--sab))}
-#tThr{right:calc(12px + 70px*var(--cs) + var(--sar));bottom:calc(30px + 54px*var(--cs) + var(--sab))}
+#tThr{right:calc(14px + 76px*var(--cs) + var(--sar));bottom:calc(32px + 60px*var(--cs) + var(--sab))}
 #tSwp{right:calc(14px + var(--sar));bottom:calc(36px + 80px*var(--cs) + var(--sab))}
 #tRun{left:calc(14px + var(--sal));bottom:calc(64px + 96px*var(--cs) + var(--sab))}
 #tSnk{left:calc(20px + 50px*var(--cs) + var(--sal));bottom:calc(64px + 96px*var(--cs) + var(--sab))}
-body.lefty #tFire{right:auto;left:calc(18px + var(--sal))}body.lefty #tRel{right:auto;left:calc(18px + 82px*var(--cs) + var(--sal))}body.lefty #tThr{right:auto;left:calc(12px + 70px*var(--cs) + var(--sal))}body.lefty #tSwp{right:auto;left:calc(14px + var(--sal))}
+body.lefty #tFire{right:auto;left:calc(18px + var(--sal))}body.lefty #tRel{right:auto;left:calc(18px + 82px*var(--cs) + var(--sal))}body.lefty #tThr{right:auto;left:calc(14px + 76px*var(--cs) + var(--sal))}body.lefty #tSwp{right:auto;left:calc(14px + var(--sal))}
 body.lefty #tRun{left:auto;right:calc(14px + var(--sar))}body.lefty #tSnk{left:auto;right:calc(20px + 50px*var(--cs) + var(--sar))}
 body.touch #quick{left:50%;transform:translateX(-50%);bottom:calc(6px + var(--sab))}
 body.touch #wpn{bottom:auto;top:calc(8px + var(--sat));left:50%}
@@ -944,6 +944,8 @@ function mkBuilding(x, y, w, h, type, side, r, o = {}) {
     for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!W.wal[(dy + ay) * MW + dx + ax]) W.res[(dy + ay) * MW + dx + ax] = 1;
     if (lk) b.lock = max(b.lock || 0, lk);
   }
+  // a back door that happens to open into a locked room takes the same lock, or the keycard would be pointless
+  for (const dr of b.doors) { if (!dr.ext || dr === b.front || dr.lock) continue; const rm = roomAt(dr.x + [0, -1, 0, 1][dr.side], dr.y + [1, 0, -1, 0][dr.side]), lk = o.lock || (rm && rm.lock); if (lk) { dr.lock = lk; dr.hp = 400; setW(dr.x, dr.y, WK.DOOR, b.mat); } }
   // windows (never into a locked room)
   const win = (wx, wy, ix, iy) => { const k = wy * MW + wx; if (W.wal[k] !== WK.WALL || W.wal[iy * MW + ix]) return; const rm = roomAt(ix, iy); if (!rm || rm.lock) return; for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const kk = W.wal[(wy + ay) * MW + wx + ax]; if (kk >= WK.WINDOW && kk <= WK.DOOR_B) return; } setW(wx, wy, r.chance(.22 + zone * .06) ? WK.WINDOW_B : WK.WINDOW, b.mat); };
   if (!o.noWin && b.mat !== MAT.STEEL) {
@@ -1682,7 +1684,7 @@ function rollLoot(o) {
   let n = irand(c.n[0], c.n[1]) + (lock ? 1 : 0); let src = c.s; if ((o.d.cont === 'shelf' || o.d.cont === 'crate') && ROOMLOOT[o.rt]) src = ROOMLOOT[o.rt];
   while (n-- > 0) {
     let s = weighted(src); if (lock && s === 'junk') s = 'val'; if (lock >= 2 && s === 'val') s = 'valHi'; if (lock && s === 'gear') s = 'gearHi';
-    if (s === 'cash') { let v = round((8 + Math.random() * 26) * (c.cash || 1) * (.6 + zone * .7) * (1 + lock * .8)); const q = Math.random(); if (v >= 60 && q < .45) v = max(100, round(v / 100) * 100); else if (v >= 10 && q < .8) v = round(v / 10) * 10; out.push({ k: 'c', n: v }); }   // gold coins, silver coins or loose cash
+    if (s === 'cash') { let v = round((8 + Math.random() * 26) * (c.cash || 1) * (.9 + zone * .7) * (1 + lock * .8)); const q = Math.random(); if (v >= 60 && q < .45) v = max(100, round(v / 100) * 100); else if (v >= 10 && q < .8) v = round(v / 10) * 10; out.push({ k: 'c', n: v }); }   // gold coins, silver coins or loose cash
     else if (s === 'gun') out.push(rollWeapon(tier, luck, false)); else if (s === 'melee') out.push(rollWeapon(tier, luck, true));
     else { let id = weighted(POOL[s]); if (zone === 1 && !lock && (id === 'key3' || id === 'goldbar')) id = 'ring'; out.push(mkI(id, (ITEMS[id].type === 'food' || ITEMS[id].type === 'drink') && chance(.3) ? 2 : 1)); }
   }
@@ -1691,12 +1693,12 @@ function rollLoot(o) {
 
 // ---- zombies. sp: speed px/s, see: sight px, hear: hearing multiplier
 const ZT = {
-  walker:   { hp: 60, sp: 27, dmg: 9, cd: 1.1, see: 130, hear: 1, inf: 5, look: 'walker', xp: 1, kb: 1 },
-  runner:   { hp: 42, sp: 82, dmg: 7, cd: .75, see: 170, hear: 1.2, inf: 4, look: 'runner', xp: 2, kb: 1.2 },
-  crawler:  { hp: 36, sp: 19, dmg: 8, cd: 1.0, see: 90, hear: .8, inf: 12, look: 'crawler', xp: 1, kb: .6, low: 1 },
-  brute:    { hp: 340, sp: 31, dmg: 27, cd: 1.5, see: 140, hear: .9, inf: 6, look: 'brute', xp: 6, kb: .15, bash: 4 },
-  screamer: { hp: 48, sp: 44, dmg: 6, cd: 1.2, see: 190, hear: 1.5, inf: 4, look: 'screamer', xp: 3, kb: 1, scream: 1 },
-  armored:  { hp: 150, sp: 30, dmg: 13, cd: 1.2, see: 130, hear: 1, inf: 5, look: 'armored', xp: 4, kb: .5, armor: .45 }
+  walker:   { hp: 60, sp: 27, dmg: 9, cd: 1.1, see: 130, hear: 1, inf: 3, look: 'walker', xp: 1, kb: 1 },
+  runner:   { hp: 42, sp: 82, dmg: 7, cd: .75, see: 170, hear: 1.2, inf: 2.5, look: 'runner', xp: 2, kb: 1.2 },
+  crawler:  { hp: 36, sp: 19, dmg: 8, cd: 1.0, see: 90, hear: .8, inf: 8, look: 'crawler', xp: 1, kb: .6, low: 1 },
+  brute:    { hp: 340, sp: 31, dmg: 27, cd: 1.5, see: 140, hear: .9, inf: 4, look: 'brute', xp: 6, kb: .15, bash: 4 },
+  screamer: { hp: 48, sp: 44, dmg: 6, cd: 1.2, see: 190, hear: 1.5, inf: 3, look: 'screamer', xp: 3, kb: 1, scream: 1 },
+  armored:  { hp: 150, sp: 30, dmg: 13, cd: 1.2, see: 130, hear: 1, inf: 3, look: 'armored', xp: 4, kb: .5, armor: .45 }
 };
 // mix by zone (day). Night shifts weight toward runners.
 const ZMIX = [null,
@@ -1715,7 +1717,7 @@ const SHELTER_PERK = [null, 'A bed, a stash and four walls.', 'Garden plot. Stas
 const PLOT = {
   garden:    { name: 'Garden', need: 2, cost: 250, every: 45, cap: 8, desc: 'Grows food while you play.', out: l => mkI('veg', 1 + (l >= 3 ? 1 : 0)) },
   water:     { name: 'Water Collector', need: 3, cost: 350, every: 45, cap: 8, desc: 'Fills bottles while you play.', out: l => mkI('water', 1 + (l >= 3 ? 1 : 0)) },
-  scrap:     { name: 'Scrap Yard', need: 4, cost: 600, every: 40, cap: 10, desc: 'Sorts scrap into cash while you play.', out: l => ({ k: 'c', n: 25 + l * 22 }) },
+  scrap:     { name: 'Scrap Yard', need: 4, cost: 600, every: 40, cap: 10, desc: 'Sorts scrap into cash while you play.', out: l => ({ k: 'c', n: 10 + l * 6 }) },
   generator: { name: 'Generator', need: 5, cost: 900, every: 0, cap: 0, desc: 'Powers floodlights and speeds up the turrets.' },
   workshop:  { name: 'Workshop', need: 6, cost: 1300, every: 110, cap: 6, desc: 'Builds gear while you play.', out: l => mkI(weighted([['bandage', 5], ['decoy', 4], ['molotov', 3], ['grenade', 1 + l], ['key1', 1 + l * .6], ['drill', l * .7], ['medkit', l * .8], ['key2', max(0, l - 2) * .6], ['sil', max(0, l - 3) * .3]])) }
 };
@@ -1932,13 +1934,15 @@ function newGame() {
     inv: [mkI('beans', 2), mkI('water', 2), mkI('bandage', 2)], eq: { melee: mkW('knife', 0), pistol: mkW('pistol', 0), smg: null, shotgun: null, rifle: null, sniper: null, armor: 0, pack: 0, thr: 'decoy' }, cur: 'pistol',
     cash: 40, bank: 0, stash: [mkI('decoy', 2)],
     sh: { lvl: 1, plots: {}, turrets: [0, 0, 0, 0], broken: [], heat: 0, lastAttack: 0, stockDay: 0, stock: {} },
-    looted: {}, unlocked: [], quests: { offers: [], active: [], done: 0, seq: 1, day: 0 }, stats: { kills: 0, deaths: 0, cash: 0, looted: 0, quests: 0, far: 0, best: 0 }, flags: {}
+    dead: false, chase: 0, looted: {}, unlocked: [], quests: { offers: [], active: [], done: 0, seq: 1, day: 0 }, stats: { kills: 0, deaths: 0, cash: 0, looted: 0, quests: 0, far: 0, best: 0 }, flags: {}
   };
   return GS;
 }
 function saveGame() {
-  if (!GS || GS.dead) return false;
-  GS.p.x = round(PL.x); GS.p.y = round(PL.y); GS.savedAt = Date.now();
+  if (!GS) return false;
+  // a death is written down at once, so closing the game cannot undo it; so is a pack of the dead on your heels
+  if (!GS.dead) { GS.p.x = round(PL.x); GS.p.y = round(PL.y); let n = 0; if (!PL.safe) for (const z of ZS) if (!z.dead && z.st === Z_CHASE && hypot(z.x - PL.x, z.y - PL.y) < 330) n++; GS.chase = min(12, n); }
+  GS.savedAt = Date.now();
   const ok = store.set(SAVE_KEY, JSON.stringify(GS)); cloudPush(); return ok;
 }
 function hasSave() { const s = store.get(SAVE_KEY); return !!s && s.length > 20; }
@@ -2095,7 +2099,8 @@ const baseAt = (x, y, pad = 0) => { for (const h of W.humans) if (x >= (h.x0 - p
 
 // ---- doors, windows, walls
 let FLOWDIRTY = true;
-function setWall(tx, ty, kind) { const i = ty * MW + tx; W.wal[i] = kind; recol(i); dirtyTile(tx, ty); if (kind === 0 || kind === WK.DOOR_B || kind === WK.WINDOW_B) RN.gc.delete(floor(ty / CT) * CW + floor(tx / CT)); FLOWDIRTY = true; }
+const CHG = new Set();
+function setWall(tx, ty, kind) { const i = ty * MW + tx; CHG.add(i); W.wal[i] = kind; recol(i); dirtyTile(tx, ty); if (kind === 0 || kind === WK.DOOR_B || kind === WK.WINDOW_B) RN.gc.delete(floor(ty / CT) * CW + floor(tx / CT)); FLOWDIRTY = true; }
 const doorLocked = dr => dr && dr.lock && !GS.unlocked.some(u => u[0] === dr.y * MW + dr.x);
 function openDoor(tx, ty, quiet) { const i = ty * MW + tx; if (W.wal[i] !== WK.DOOR) return false; const dr = W.doors.get(i); if (doorLocked(dr)) return false; setWall(tx, ty, WK.DOOR_O); if (!quiet) { sfx('door', tx * T + 8, ty * T + 8); noise(tx * T + 8, ty * T + 8, 46); } return true; }
 function closeDoor(tx, ty) { const i = ty * MW + tx; if (W.wal[i] !== WK.DOOR_O) return false; for (const z of ZS) if (tileOf(z.x) === tx && tileOf(z.y) === ty) return false; if (tileOf(PL.x) === tx && tileOf(PL.y) === ty) return false; setWall(tx, ty, WK.DOOR); const dr = W.doors.get(i); if (dr) dr.hp = dr.ext ? 100 : 60; sfx('doorShut', tx * T + 8, ty * T + 8); noise(tx * T + 8, ty * T + 8, 40); return true; }
@@ -2290,6 +2295,16 @@ function markUnreachable() {
   return n;
 }
 
+// Doors kicked in, windows smashed, drums blown up: put the world back the way it was built before a game starts,
+// so nothing from one game (an opened keycard door, say) leaks into the next.
+function resetWorld() {
+  if (!W.wal0) { W.wal0 = W.wal.slice(); for (const dr of W.doors.values()) dr.hp0 = dr.hp; return; }
+  for (const i of CHG) { if (W.wal[i] !== W.wal0[i]) { W.wal[i] = W.wal0[i]; recol(i); const tx = i % MW, ty = floor(i / MW); dirtyTile(tx, ty); RN.gc.delete(floor(ty / CT) * CW + floor(tx / CT)); } }
+  CHG.clear(); for (const dr of W.doors.values()) dr.hp = dr.hp0;
+  for (const o of W.objs) { o.alarmDone = false; o.pend = false; if (o.off) { o.off = false; const d = o.d; for (let j = 0; j < d.h; j++) for (let i = 0; i < d.w; i++) { const k = (o.ty + j) * MW + o.tx + i; if (d.col) W.ocol[k] |= d.col; recol(k); } RN.gc.delete(floor(o.ty / CT) * CW + floor(o.tx / CT)); } }
+  FLOWDIRTY = true;
+}
+
 // ===================================================================== the dead, the armed living, and where they come from
 const Z_IDLE = 0, Z_WANDER = 1, Z_INVEST = 2, Z_CHASE = 3;
 const WINHP = new Map();
@@ -2412,6 +2427,7 @@ function updateZombies(dt) {
   PL.seenBy = chasing;
 }
 let FRAME = 0;
+const viewR = () => hypot(RN.vw || 0, RN.vh || 0) / 2 + 24;   // nothing may appear closer than the corner of the screen
 
 // ---- population: chunks near the player are filled, far ones forgotten (and slowly refill)
 const POP = new Map(), CST = new Map(), BCH = new Map();
@@ -2426,7 +2442,7 @@ function populate(key) {
   const want = []; rec.spawned = 0;
   for (let k = 0; k < nOut; k++) for (let tries = 0; tries < 8; tries++) {
     const tx = cx * CT + irand(0, CT - 1), ty = cy * CT + irand(0, CT - 1), i = ty * MW + tx, x = tx * T + 8, y = ty * T + 8;
-    if (W.col[i] || W.bld[i] || inShelter(x, y, 3) || baseAt(x, y, 1) || hypot(x - PL.x, y - PL.y) < 250) continue;
+    if (W.col[i] || W.bld[i] || inShelter(x, y, 3) || baseAt(x, y, 1) || hypot(x - PL.x, y - PL.y) < max(250, viewR())) continue;
     want.push([zType(zone, night), x, y, null]); break;
   }
   for (const b of (BCH.get(key) || [])) {
@@ -2459,7 +2475,7 @@ function updatePop(dt) {
     const S = W.shelter, nearHome = hypot(PL.x / T - (S.x0 + S.x1) / 2, PL.y / T - (S.y0 + S.y1) / 2) < 55;
     if (ZS.length < zcap() - 10 && !(nearHome && (!night || chance(.6))) && !GS.dead) {
       const cnt = irand(1, 1 + zone + (night ? 1 : 0));
-      for (let k = 0; k < cnt; k++) for (let tries = 0; tries < 10; tries++) { const a = rand(TAU), d = rand(270, 340), x = PL.x + cos(a) * d, y = PL.y + sin(a) * d, tx = tileOf(x), ty = tileOf(y); if (!inMap(tx, ty) || W.col[ty * MW + tx] || W.bld[ty * MW + tx] || inShelter(x, y, 3) || baseAt(x, y, 1)) continue; const z = spawnZombie(zType(zone, night), x, y, {}); z.st = Z_INVEST; z.tx = PL.x + rand(-70, 70); z.ty = PL.y + rand(-70, 70); z.tT = 26; break; }
+      for (let k = 0; k < cnt; k++) for (let tries = 0; tries < 10; tries++) { const a = rand(TAU), d = max(270, viewR()) + rand(0, 70), x = PL.x + cos(a) * d, y = PL.y + sin(a) * d, tx = tileOf(x), ty = tileOf(y); if (!inMap(tx, ty) || W.col[ty * MW + tx] || W.bld[ty * MW + tx] || inShelter(x, y, 3) || baseAt(x, y, 1)) continue; const z = spawnZombie(zType(zone, night), x, y, {}); z.st = Z_INVEST; z.tx = PL.x + rand(-70, 70); z.ty = PL.y + rand(-70, 70); z.tT = 26; break; }
     }
   }
 }
@@ -2467,16 +2483,16 @@ function updatePop(dt) {
 // ---- humans: they hold their ground and never leave it
 function spawnHumans(rec, bi) {
   const fl = GS.flags.hb || (GS.flags.hb = {}); let st = fl[bi]; if (!st || GS.day - st.day >= 2) st = fl[bi] = { day: GS.day, killed: 0 };
-  const n = max(0, rec.n - st.killed), def = HUMAN[rec.kind][rec.tier]; rec.live = true; rec.alarm = 0; rec.warnT = 0;
+  const n = max(0, rec.n - st.killed), def = HUMAN[rec.kind][rec.tier], hr0 = 400; rec.live = true; rec.alarm = 0; rec.hot = 0; rec.warnT = 0;
   for (let k = 0; k < n; k++) for (let tries = 0; tries < 30; tries++) {
-    const tx = irand(rec.x0 + 1, rec.x1 - 1), ty = irand(rec.y0 + 1, rec.y1 - 1), i = ty * MW + tx, x = tx * T + 8, y = ty * T + 8; if (W.col[i] || hypot(x - PL.x, y - PL.y) < 170) continue;
+    const tx = irand(rec.x0 + 1, rec.x1 - 1), ty = irand(rec.y0 + 1, rec.y1 - 1), i = ty * MW + tx, x = tx * T + 8, y = ty * T + 8; if (W.col[i] || hypot(x - PL.x, y - PL.y) < min(hr0, max(170, viewR()))) continue;
     const set = LOOKS[rec.kind], gun = def.alt && chance(.4) ? def.alt : def.gun;
     HS.push({ rec, bi, x, y, hp: def.hp, maxHp: def.hp, def, sheet: set[irand(0, set.length - 1)], gun, face: irand(0, 3), frame: 0, ang: rand(TAU), st: 0, cd: rand(1), burst: 0, react: 0, px: x, py: y, wait: rand(2, 8), flash: 0, dead: false, seeT: rand(.3), sees: false, lx: x, ly: y, moving: false, shotT: 0 }); break;
   }
 }
 function hurtHuman(h, dmg, ang, o) {
   if (h.dead) return; h.hp -= dmg; h.flash = .09; blood(h.x, h.y, ang, 3); sfx('splat', h.x, h.y, .5); dmgNum(h.x, h.y - 24, dmg, false);
-  h.rec.alarm = 14; h.st = 1; h.lx = PL.x; h.ly = PL.y;
+  h.rec.alarm = 14; h.rec.hot = 20; h.st = 1; h.lx = PL.x; h.ly = PL.y;
   if (h.hp <= 0) {
     h.dead = true; addCorpse(h.sheet, h.x, h.y, cos(ang) < 0); sfx('hurt', h.x, h.y, .7); if (CFG.blood) stain('blood', h.x - 14, h.y - 12, irand(0, 5));
     const st = GS.flags.hb && GS.flags.hb[h.bi]; if (st) st.killed++;
@@ -2491,8 +2507,8 @@ function updateHumans(dt) {
     BASET = .5;
     W.humans.forEach((rec, bi) => {
       const cx = clamp(PL.x, rec.x0 * T, rec.x1 * T), cy = clamp(PL.y, rec.y0 * T, rec.y1 * T), d = hypot(PL.x - cx, PL.y - cy);
-      if (d < 430 && !rec.live) spawnHumans(rec, bi); else if (d > 640 && rec.live) { rec.live = false; for (const h of HS) if (h.rec === rec) h.dead = true; }
-      if (rec.live) { if (rec.alarm > 0) rec.alarm -= .5; rec.warnT -= .5; if (d < 130 && d > 0 && rec.warnT <= 0 && HS.some(h => h.rec === rec && !h.dead)) { rec.warnT = 90; toast(rec.name + ': armed ' + (rec.kind === 'soldier' ? 'soldiers' : 'scavengers') + '. They shoot trespassers.', 'bad'); sfx('radio'); } }
+      const hr = max(430, viewR() + 70); if (d < hr && !rec.live) spawnHumans(rec, bi); else if (d > hr + 210 && rec.live) { rec.live = false; for (const h of HS) if (h.rec === rec) h.dead = true; }
+      if (rec.live) { if (rec.alarm > 0) rec.alarm -= .5; if (rec.hot > 0) rec.hot -= .5; rec.warnT -= .5; if (d < 130 && d > 0 && rec.warnT <= 0 && HS.some(h => h.rec === rec && !h.dead)) { rec.warnT = 90; toast(rec.name + ': armed ' + (rec.kind === 'soldier' ? 'soldiers' : 'scavengers') + '. They shoot trespassers.', 'bad'); sfx('radio'); } }
     });
   }
   for (const h of HS) {
@@ -2501,7 +2517,7 @@ function updateHumans(dt) {
     h.seeT -= dt;
     if (h.seeT <= 0) {
       h.seeT = .25; const inside = baseAt(PL.x, PL.y, 2) === rec, close = baseAt(PL.x, PL.y, 7) === rec;
-      h.sees = !GS.dead && d < 300 && (inside || (close && d < 170) || rec.alarm > 0) && canSee(h.x, h.y - 2, PL.x, PL.y - 2) && !(PL.sneak && d > 150 && rec.alarm <= 0 && RN.dark > .5);
+      h.sees = !GS.dead && d < (rec.hot > 0 ? 560 : 300) && (inside || (close && d < 170) || rec.alarm > 0) && canSee(h.x, h.y - 2, PL.x, PL.y - 2) && !(PL.sneak && d > 150 && rec.alarm <= 0 && RN.dark > .5);
       if (h.sees) { if (h.st === 0) { h.react = .55 + rand(.3); mark(h, '!', '#e0503c'); } h.st = 1; h.lx = PL.x; h.ly = PL.y; rec.alarm = max(rec.alarm, 8); }
       else if (rec.alarm > 0 && h.st === 0) { h.st = 1; h.lx = PL.x; h.ly = PL.y; }
       else if (rec.alarm <= 0 && h.st === 1 && !h.sees) { h.st = 0; h.wait = rand(1, 4); }
@@ -2513,11 +2529,11 @@ function updateHumans(dt) {
     if (tgt) {
       const ta = atan2(tgt.y - h.y, tgt.x - h.x), td = hypot(tgt.x - h.x, tgt.y - h.y); h.ang += angDiff(h.ang, ta) * min(1, dt * 9);
       if (h.react > 0) h.react -= dt;
-      else if (h.cd <= 0 && td < w.range * .85) {
+      else if (h.cd <= 0 && td < (tgt === PL && rec.hot > 0 ? 560 : w.range * .85)) {   // once shot at, they answer at any distance
         if (h.burst <= 0) h.burst = w.auto ? irand(3, 5) : w.pellets ? 1 : irand(1, 2);
         h.burst--; h.cd = h.burst > 0 ? 1 / w.rate : rand(.9, 1.7) * (w.pellets ? 1.4 : 1); h.shotT = .06;
         const mx = h.x + cos(h.ang) * 10, my = h.y - 3 + sin(h.ang) * 10;
-        for (let p = 0; p < (w.pellets || 1); p++) { const a = h.ang + (Math.random() - .5) * 2 * (h.def.acc + w.spread * .6 + (tgt === PL && PL.moving ? .05 : 0)); fireRay(mx, my, a, w.range, w.dmg * (tgt === PL ? .42 : 1), { owner: 'h', from: h }); tracer(mx, my - 6, HIT.x, HIT.y - 6, '#f6d890'); }
+        for (let p = 0; p < (w.pellets || 1); p++) { const a = h.ang + (Math.random() - .5) * 2 * (h.def.acc + w.spread * .6 + (tgt === PL && PL.moving ? .05 : 0) + (td > w.range ? .03 : 0)); fireRay(mx, my, a, max(w.range, td + 30), w.dmg * (tgt === PL ? .42 : 1), { owner: 'h', from: h }); tracer(mx, my - 6, HIT.x, HIT.y - 6, '#f6d890'); }
         sfx(w.snd, h.x, h.y); noise(h.x, h.y, w.noise, { npc: true, quiet: true }); dynLight(mx, my - 6, 46, '255,214,150', .9, .06);
       }
       if (tgt === PL) { if (td > 180) { mvx = cos(ta); mvy = sin(ta); sp = 46; } else if (td < 80) { mvx = -cos(ta); mvy = -sin(ta); sp = 40; } else { const s = (h.bi + floor(GS.t / 3)) & 1 ? 1 : -1; mvx = -sin(ta) * s; mvy = cos(ta) * s; sp = 22; } }
@@ -2548,7 +2564,7 @@ function die(kind) {
   GS.p.hp = 0; GS.dead = true; GS.stats.deaths++; PL.act = null; sfx('die'); shake(6);
   let val = GS.cash, n = 0; for (const it of GS.inv) { val += invVal(it) * (it.n || 1); n += it.n || 1; } for (const c of CLS) if (GS.eq[c]) { val += invVal(GS.eq[c]); n++; }
   const cause = kind === 'bite' ? 'Torn apart by the dead' : kind === 'shot' ? 'Shot by the living' : kind === 'blast' ? 'Caught in a blast' : kind === 'fire' ? 'Burned' : kind === 'infection' ? 'The infection won' : kind === 'hunger' ? 'Starved' : kind === 'thirst' ? 'Died of thirst' : 'Dead';
-  bus.emit('death'); UI.death({ cause, val, n, day: GS.day, kills: GS.stats.kills });
+  bus.emit('death'); saveGame(); UI.death({ cause, val, n, day: GS.day, kills: GS.stats.kills });
 }
 function clearWorldEnts() { ZS.length = HS.length = PJ.length = FIRES.length = DECOYS.length = ALARMS.length = DROPS.length = FX.length = TR.length = NR.length = DL.length = NUMS.length = MARKS.length = 0; POP.clear(); for (const r of W.humans) r.live = false; SIEGE.on = false; }
 function respawn() {
@@ -2556,7 +2572,7 @@ function respawn() {
   Object.assign(GS.p, { hp: 100, sta: 100, hun: 70, thi: 70, inf: 0 }); PL.x = W.shelter.spawn.x; PL.y = W.shelter.spawn.y; PL.act = null; PL.reloadT = 0; PL.flash = false; PL.sneak = false;
   if (GS.clock > 7.5) GS.day++; GS.clock = 7.5; newDay(true);
   clearWorldEnts(); CORPSES.length = 0;
-  const anyW = GS.stash.some(it => it.k === 'w'); if (!anyW) { GS.eq.melee = mkW('knife', 0); GS.eq.pistol = mkW('pistol', 0); GS.cur = 'pistol'; GS.inv.push(mkI('bandage', 1), mkI('water', 1), mkI('beans', 1)); toast('Ortega left you a knife and a pistol. "Last time."', 'good'); }
+  const anyW = GS.stash.some(it => it.k === 'w'); if (!anyW) { GS.eq.melee = mkW('knife', 0); GS.eq.pistol = mkW('pistol', 0); GS.eq.melee.np = GS.eq.pistol.np = 1; GS.cur = 'pistol'; GS.inv.push(mkI('bandage', 1), mkI('water', 1), mkI('beans', 1)); toast('Ortega left you a knife and a pistol. "Last time."', 'good'); }
   GS.dead = false; gateSet(false); CAM.x = PL.x; CAM.y = PL.y; FLOWDIRTY = true; saveGame(); bus.emit('loadout');
 }
 // ---- time
@@ -2573,13 +2589,15 @@ function tickTime(dt) {
   const d = darkAt(GS.clock); RN.dark = CFG.lighting ? d : 0; const dusk = d > 0 && d < 1 ? sin(d * PI) : 0;
   RN.amb[0] = lerp(255, 44, d) + dusk * 26; RN.amb[1] = lerp(255, 50, d) - dusk * 6; RN.amb[2] = lerp(255, 88, d) - dusk * 30;
 }
+const canSleep = () => GS.clock >= 19 || GS.clock < 5;
 function sleep() {
+  if (!canSleep()) { toast('You are not tired yet. The bed is for after dark (19:00).', 'bad'); sfx('deny'); return; }
   if (ZS.some(z => z.st === Z_CHASE) || GS.sh.underAttack > 0 || SIEGE.on) { toast('You cannot sleep with the dead at the walls.', 'bad'); sfx('deny'); return; }
   let h = GS.clock < 7 ? 7 - GS.clock : 31 - GS.clock; if (h < 1) h += 24; const through = GS.clock >= 19 || GS.clock < 5 || h > 9;
   const wake = through && GS.day >= 2 && chance(clamp(.18 + GS.sh.heat / 200, 0, .6)) && !GS.flags.noSiege;
   if (wake) { const until = GS.clock >= 19 ? (26 - GS.clock) : max(.5, 2 - GS.clock); h = min(h, until); }
   GS.clock += h; while (GS.clock >= 24) { GS.clock -= 24; GS.day++; newDay(true); }
-  GS.t += h * DAYLEN / 24 * .25; const p = GS.p; p.hun = max(12, p.hun - h * 2.6); p.thi = max(12, p.thi - h * 3.2); p.hp = min(100, p.hp + h * 7); p.inf = max(0, p.inf - h * 2.5); p.sta = 100;
+  GS.t += h * DAYLEN / 24 * .25; const p = GS.p; p.hun = max(12, p.hun - h * 2.6); p.thi = max(12, p.thi - h * 3.2); p.hp = min(100, p.hp + h * 7); p.inf = max(0, p.inf - h * 4); p.sta = 100;
   for (const k in GS.sh.plots) { const st = GS.sh.plots[k], P2 = PLOT[k]; if (P2.every) st.t += h * DAYLEN / 24 * .5; }
   clearWorldEnts(); UI.fade(wake ? 'You wake to hammering on the walls.' : 'Day ' + GS.day + '. ' + clockStr()); if (wake) startSiege(true); else if (through) GS.sh.lastAttack = GS.day;
   saveGame(); bus.emit('sleep');
@@ -2661,10 +2679,10 @@ function interact() {
   if (t.type === 'search' || t.type === 'drill') {
     const o = t.o, d = o.d, dur = t.type === 'drill' ? 8 : d.cont === 'supply' ? 2.4 : min(1.6, .55 + d.w * d.h * .13);
     PL.act = { type: t.type, o, t: 0, dur, x: PL.x, y: PL.y, tick: 0, label: t.type === 'drill' ? 'Drilling' : 'Searching' };
-    if (t.type === 'drill') { takeItem('drill'); toast('Drilling. It is loud. Stay close and hold them off.', 'bad'); bus.emit('loadout'); }
+    if (t.type === 'drill') { takeItem('drill'); saveGame(); toast('Drilling. It is loud. Stay close and hold them off.', 'bad'); bus.emit('loadout'); }
     else if (d.alarm && !o.alarmDone && hash2(o.id, GS.day * 31 + 7) % 100 < 13) { o.alarmDone = true; startAlarm(o); }
   }
-  else if (t.type === 'unlock') { takeItem('key' + t.tier); GS.unlocked.push([t.ty * MW + t.tx, GS.day]); sfx('key', t.tx * T + 8, t.ty * T + 8); openDoor(t.tx, t.ty, true); toast(ITEMS['key' + t.tier].name + ' used', 'good'); bus.emit('unlock', t); bus.emit('loadout'); }
+  else if (t.type === 'unlock') { takeItem('key' + t.tier); GS.unlocked.push([t.ty * MW + t.tx, GS.day]); setTimeout(saveGame, 0); sfx('key', t.tx * T + 8, t.ty * T + 8); openDoor(t.tx, t.ty, true); toast(ITEMS['key' + t.tier].name + ' used', 'good'); bus.emit('unlock', t); bus.emit('loadout'); }
   else if (t.type === 'open') openDoor(t.tx, t.ty);
   else if (t.type === 'close') { if (!closeDoor(t.tx, t.ty)) sfx('deny'); }
   else if (t.type === 'bed') UI.show('sleep');
@@ -2682,6 +2700,7 @@ function finishSearch(a) {
   let i = 0; while (i < items.length) { const it = items[i], left = give(it); if (left === 0) items.splice(i, 1); else { if (it.k === 'i') it.n = left; i++; } }
   if (items.length) { LOOTLEFT.set(o.id, items); toast('Backpack full. ' + items.length + ' thing' + (items.length > 1 ? 's' : '') + ' left behind.', 'bad'); }
   else { LOOTLEFT.delete(o.id); GS.looted[lootKey(o)] = GS.day; GS.stats.looted++; bus.emit('loot', { o, drill: a.type === 'drill' }); }
+  saveGame();   // what a search turned up is final
 }
 
 // ---- per-frame update
@@ -2744,7 +2763,7 @@ function updatePlayer(dt) {
   const far = hypot(PL.x - S.spawn.x, PL.y - S.spawn.y) / T; if (far > GS.stats.far) GS.stats.far = round(far);
   // body
   const dry = PL.sprint ? 1.7 : 1; p.hun = max(0, p.hun - .082 * dt); p.thi = max(0, p.thi - .105 * dt * dry);
-  if (p.inf > 0) { if (p.inf < 15) p.inf = max(0, p.inf - .05 * dt); else p.inf = min(100, p.inf + .034 * dt); }
+  if (p.inf > 0) { if (p.inf < 25) p.inf = max(0, p.inf - .05 * dt); else p.inf = min(100, p.inf + .03 * dt); }   // a light infection clears on its own; past a quarter it grows
   let drain = 0, why = ''; if (p.hun <= 0) { drain += .55; why = 'hunger'; } if (p.thi <= 0) { drain += .75; why = 'thirst'; } if (p.inf >= 100) { drain += 1.1; why = 'infection'; }
   if (drain) { p.hp -= drain * dt; if (p.hp <= 0) { die(why); return; } }
   else if (p.hp < 100 && PL.lastHurt > 7) p.hp = min(100, p.hp + (PL.safe ? 2.2 : (p.hun > 45 && p.thi > 45 && p.inf < 50 ? .4 : 0)) * dt);
@@ -2822,7 +2841,7 @@ function restock() {
   for (const k in TRADER) { const t = TRADER[k]; st[k] = { items: t.stock(l).filter(Boolean).map(e => [e[0], e[1]]), guns: [] }; if (t.guns) { const tier = l >= 8 ? 3 : l >= 4 ? 2 : 1, top = stockRar(l); for (let i = 0; i < 6; i++) { const w = rollWeapon(tier, 0, i >= 4); w.r = min(top, max(w.r, i === 0 ? top : irand(0, top))); w.sil = false; st[k].guns.push(w); } } }
 }
 const buyPrice = it => ceil(invVal(it) * (it.k === 'w' ? 2 : BUY_MULT));
-const sellPrice = it => it.k === 'i' && ITEMS[it.id].type === 'quest' ? 0 : floor(invVal(it) * SELL_MULT);
+const sellPrice = it => it.np || (it.k === 'i' && ITEMS[it.id].type === 'quest') ? 0 : floor(invVal(it) * SELL_MULT);
 function buyItem(kind, i) { const st = GS.sh.stock[kind], e = st.items[i]; if (!e || e[1] <= 0) return; const it = mkI(e[0], 1), p = buyPrice(it); if (!canFit(GS.inv, it, invCap())) { toast('Backpack full', 'bad'); sfx('deny'); return; } if (!spend(p)) { toast('Not enough money', 'bad'); sfx('deny'); return; } e[1]--; addTo(GS.inv, it, invCap()); sfx('cash'); bus.emit('loadout'); bus.emit('buy', it); }
 function buyGun(kind, i) { const st = GS.sh.stock[kind], w = st.guns[i]; if (!w) return; if (GS.inv.length >= invCap()) { toast('Backpack full', 'bad'); sfx('deny'); return; } if (!spend(buyPrice(w))) { toast('Not enough money', 'bad'); sfx('deny'); return; } st.guns.splice(i, 1); GS.inv.push(w); sfx('cash'); bus.emit('loadout'); bus.emit('buy', w); }
 function sellInv(i, all) { const it = GS.inv[i]; if (!it) return; const p = sellPrice(it); if (!p) { toast('Nobody wants that.', 'bad'); return; } const n = it.k === 'i' && all ? it.n : 1; GS.bank += p * n; GS.stats.cash += p * n; if (it.k === 'w' || it.n <= n) GS.inv.splice(i, 1); else it.n -= n; sfx('cash'); bus.emit('loadout'); bus.emit('sold', p * n); }
@@ -2831,7 +2850,8 @@ const treatCost = () => round(60 + GS.p.inf * 2.5 + (100 - GS.p.hp) * 1.2);
 function treat() { if (GS.p.inf <= 0 && GS.p.hp >= 100) { toast('You are in good shape.'); return; } if (!spend(treatCost())) { toast('Not enough money', 'bad'); sfx('deny'); return; } GS.p.inf = 0; GS.p.hp = 100; sfx('heal'); toast('Doc Imani patched you up', 'good'); }
 // ---- sieges
 function startSiege(real) {
-  const S = W.shelter, size = clamp(round(6 + GS.day * .9 + GS.sh.lvl * 1.6 + GS.sh.heat * .12), 6, 46); GS.sh.lastAttack = GS.day; GS.sh.heat *= .4;
+  const S = W.shelter, size = clamp(round(6 + GS.sh.lvl * 2.6 + min(GS.day, 20) * .4 + GS.sh.heat * .12), 6, 46);   // attacks grow with the shelter, not with the calendar
+  GS.sh.lastAttack = GS.day; GS.sh.heat *= .4;
   const near = hypot(PL.x - (S.x0 + S.x1) / 2 * T, PL.y - (S.y0 + S.y1) / 2 * T) < 900;
   if (!near && !real) {
     const def = GS.sh.turrets.reduce((a, b) => a + b, 0) * 5 + wallTier(GS.sh.lvl) * 4 + (GS.sh.plots.generator ? 3 : 0), br = clamp(round((size - def) / 6), 0, 6), ok = S.wall.filter(i => !GS.sh.broken.includes(i));
@@ -2845,8 +2865,8 @@ function siegeSpawn() {
   for (let k = 0; k < n; k++) for (let tries = 0; tries < 12; tries++) {
     const off = irand(12, 19), along = Math.random(); let tx, ty;
     if (side === 0) { tx = S.x0 + (S.x1 - S.x0) * along; ty = S.y0 - off; } else if (side === 2) { tx = S.x0 + (S.x1 - S.x0) * along; ty = S.y1 + off; } else if (side === 3) { tx = S.x0 - off; ty = S.y0 + (S.y1 - S.y0) * along; } else { tx = S.x1 + off; ty = S.y0 + (S.y1 - S.y0) * along; }
-    tx = round(tx); ty = round(ty); if (!inMap(tx, ty) || W.col[ty * MW + tx] || hypot(tx * T - PL.x, ty * T - PL.y) < 200 || ZS.length >= zcap()) continue;
-    const z = spawnZombie(zType(GS.day > 12 ? 3 : GS.day > 5 ? 2 : 1, true), tx * T + 8, ty * T + 8, {}); z.siege = true; z.st = Z_INVEST; z.tx = PL.atShelter ? PL.x : (S.x0 + S.x1) / 2 * T; z.ty = PL.atShelter ? PL.y : (S.y0 + S.y1) / 2 * T; z.tT = 90; SIEGE.left--; break;
+    tx = round(tx); ty = round(ty); if (!inMap(tx, ty) || W.col[ty * MW + tx] || hypot(tx * T - PL.x, ty * T - PL.y) < max(200, viewR()) || ZS.length >= zcap()) continue;
+    const z = spawnZombie(zType(GS.sh.lvl >= 9 ? 3 : GS.sh.lvl >= 5 ? 2 : 1, true), tx * T + 8, ty * T + 8, {}); z.siege = true; z.st = Z_INVEST; z.tx = PL.atShelter ? PL.x : (S.x0 + S.x1) / 2 * T; z.ty = PL.atShelter ? PL.y : (S.y0 + S.y1) / 2 * T; z.tT = 90; SIEGE.left--; break;
   }
 }
 function updateShelter(dt) {
@@ -2861,7 +2881,8 @@ function updateShelter(dt) {
     if (SIEGE.t <= 0 && SIEGE.left > 0) { SIEGE.t = rand(2.2, 4); siegeSpawn(); }
     if (SIEGE.tick <= 0) { SIEGE.tick = 1; let alive = 0; for (const z of ZS) if (z.siege && !z.dead) { alive++; if (z.st < Z_INVEST || (z.st === Z_INVEST && z.tT < 60)) { z.st = Z_INVEST; z.tx = PL.atShelter ? PL.x : (S.x0 + S.x1) / 2 * T; z.ty = PL.atShelter ? PL.y : (S.y0 + S.y1) / 2 * T; z.tT = 90; z.stuck = 0; } }
       SIEGE.alive = alive; const dawn = GS.clock >= 5.5 && GS.clock < 12;
-      if ((SIEGE.left <= 0 && alive === 0) || dawn || hypot(PL.x - S.spawn.x, PL.y - S.spawn.y) > 1500) { SIEGE.on = false; for (const z of ZS) z.siege = false; if (!GS.dead && !dawn) { const pay = SIEGE.total * (8 + sh.lvl * 4); GS.bank += pay; GS.stats.cash += pay; UI.banner('THE SHELTER HELD', 'The traders chip in ' + money(pay)); sfx('quest'); bus.emit('siegeWon'); saveGame(); } } }
+      const won = SIEGE.left <= 0 && alive === 0, fled = hypot(PL.x - S.spawn.x, PL.y - S.spawn.y) > 1500;
+      if (won || dawn || fled) { SIEGE.on = false; for (const z of ZS) z.siege = false; if (fled && !won) toast('You left the shelter to the dead. Nobody pays for that.', 'bad'); if (!GS.dead && won) { const pay = SIEGE.total * (8 + sh.lvl * 4); GS.bank += pay; GS.stats.cash += pay; UI.banner('THE SHELTER HELD', 'The traders chip in ' + money(pay)); sfx('quest'); bus.emit('siegeWon'); saveGame(); } } }
   }
   // turrets
   if (PL.atShelter || SIEGE.on || sh.underAttack > 0) for (const t of S.turrets) {
@@ -2885,12 +2906,12 @@ const QMAKE = {
   quiet: t => { const n = irand(6, 9) + t * 2; return { title: 'Not a sound', desc: 'Kill ' + n + ' of the dead with a blade, a club or a suppressed gun. One loud shot and the count starts over.', goal: n, pay: 200 * t + n * 14 }; },
   night: t => { const n = irand(6, 10) * t; return { title: 'Night shift', desc: 'Kill ' + n + ' of the dead after dark, away from the shelter.', goal: n, pay: 220 * t + n * 12 }; },
   fire: t => { const n = irand(4, 6) + t; return { title: 'Burn it down', desc: 'Kill ' + n + ' of the dead with fire or explosives. Fuel drums count.', goal: n, pay: 260 * t + n * 20 }; },
-  fetch: t => { const [id, n] = pick(t === 1 ? [['beans', 4], ['water', 4], ['bandage', 3], ['snack', 5]] : t === 2 ? [['antib', 2], ['medkit', 2], ['mre', 3], ['chip', 2]] : [['docs', 2], ['medkit', 3], ['antib', 3], ['dogtag', 4]]); return { title: 'Shopping list', desc: 'Bring ' + n + ' × ' + ITEMS[id].name + ' to the board.', goal: n, data: { item: id }, pay: round(invVal(mkI(id)) * n * 1.9 + 80 * t) }; },
+  fetch: t => { const [id, n] = pick(t === 1 ? [['beans', 4], ['water', 4], ['bandage', 3], ['snack', 5]] : t === 2 ? [['antib', 2], ['medkit', 2], ['mre', 3], ['chip', 2]] : [['docs', 2], ['medkit', 3], ['antib', 3], ['dogtag', 4]]); return { title: 'Shopping list', desc: 'Bring ' + n + ' × ' + ITEMS[id].name + ' to the board.', goal: n, data: { item: id }, pay: round(invVal(mkI(id)) * n * 1.5 + 50 * t) }; },
   raid: t => { const [c, nm] = pick([['medcab', 'medicine cabinets'], ['register', 'cash registers'], ['fridge', 'fridges'], ['car', 'cars'], ['locker', 'lockers'], ['gunrack', 'gun racks'], ['mail', 'mailboxes']]), n = c === 'gunrack' ? 2 + t : irand(4, 6) + t; return { title: 'Pick them clean', desc: 'Search ' + n + ' ' + nm + ' out there.', goal: n, data: { cont: c }, pay: 110 * t + n * 22 }; },
   scout: t => { const k = pick(poiList(t)), p = W.pois[k]; return { title: 'Eyes on ' + POIN[k].replace(/^the /, ''), desc: 'Get to ' + POIN[k] + ', look around, and come back alive to report.', goal: 1, data: { poi: k }, mark: { x: p.x, y: p.y }, pay: round(120 * t + hypot(p.x - 95, p.y - 356) * 1.3) }; },
   bell: t => { const k = pick(poiList(t)), p = W.pois[k]; return { title: 'Ring the dinner bell', desc: 'Make a loud noise at ' + POIN[k] + ', then hold your ground there for 40 seconds. We need them looking the other way.', goal: 40, data: { poi: k, rung: 0 }, mark: { x: p.x, y: p.y }, pay: round(260 * t + hypot(p.x - 95, p.y - 356) * 1.2) }; },
   alarm: t => { const n = 1 + t; return { title: 'Car alarm choir', desc: 'Set off ' + n + ' car alarm' + (n > 1 ? 's' : '') + '. Search cars or shoot them until one starts screaming.', goal: n, pay: 180 * t + n * 70 }; },
-  safe: t => { const n = t; return { title: 'Safecracker', desc: 'Drill open ' + n + ' safe' + (n > 1 ? 's' : '') + '. Wren sells the drills; you make the noise.', goal: n, pay: 340 * t + n * 160 }; },
+  safe: t => { const n = t; return { title: 'Safecracker', desc: 'Drill open ' + n + ' safe' + (n > 1 ? 's' : '') + '. Wren sells the drills; most safes sit behind keycard doors.', goal: n, pay: 340 * t + n * 160 }; },
   doors: t => { const n = t; return { title: 'Skeleton key', desc: 'Open ' + n + ' locked door' + (n > 1 ? 's' : '') + ' with a keycard.', goal: n, pay: 240 * t + n * 150 }; },
   parcel: t => { const k = pick(poiList(t)), p = W.pois[k]; return { title: 'Dead drop', desc: 'Carry the sealed parcel to ' + POIN[k] + ' and leave it there. Die with it and the job is gone.', goal: 1, data: { poi: k }, mark: { x: p.x, y: p.y }, give: 'parcel', pay: round(200 * t + hypot(p.x - 95, p.y - 356) * 1.6) }; },
   heist: t => { const base = W.humans.filter(h => h.tier <= max(1, t))[0] ? pick(W.humans.filter(h => h.tier <= max(1, t))) : W.humans[0], n = 2 + base.tier; return { title: 'Their lockbox', desc: 'The crew at ' + base.name + ' keeps a lockbox. Put down ' + n + ' of them, take it, and bring it home.', goal: 1, data: { base: base.name, need: n, down: 0 }, mark: { x: (base.x0 + base.x1) >> 1, y: (base.y0 + base.y1) >> 1 }, pay: 500 * base.tier + 300 }; },
@@ -2906,7 +2927,8 @@ function makeQuest(type, tier) {
 }
 const questTier = () => clamp(1 + floor((GS.sh.lvl - 1) / 4) + (GS.day > 10 ? 1 : 0), 1, 3);
 function refreshOffers(force) {
-  const Q = GS.quests; if (!force && Q.day === GS.day && Q.offers.length) return; Q.day = GS.day; Q.offers = [];
+  const Q = GS.quests; if (!force && Q.day === GS.day) return;   // one set of jobs a day: emptying the board does not refill it
+  Q.day = GS.day; Q.offers = [];
   const top = questTier(), types = Object.keys(QMAKE), used = new Set(Q.active.map(q => q.type));
   for (let i = 0; i < 4; i++) { let ty; for (let k = 0; k < 20; k++) { ty = pick(types); if (!used.has(ty)) break; } used.add(ty); const t = i === 0 ? top : irand(1, top); if (ty === 'heist' && GS.sh.lvl < 3) ty = 'cull'; Q.offers.push(makeQuest(ty, t)); }
 }
@@ -2919,11 +2941,16 @@ const questDone = q => q.type === 'fetch' ? countItem(q.data.item) >= q.goal : q
 function turnIn(i) {
   const Q = GS.quests, q = Q.active[i]; if (!q || !questDone(q)) return;
   if (q.type === 'fetch') takeItem(q.data.item, q.goal); if (q.type === 'heist') takeItem('lockbox', 9); if (q.type === 'sample') takeItem('sample', q.goal);
-  Q.active.splice(i, 1); Q.done++; GS.stats.quests++; GS.bank += q.pay; GS.stats.cash += q.pay; sfx('quest'); toast('Job done: ' + money(q.pay), 'good');
+  Q.active.splice(i, 1); purgeQuestItems(); Q.done++; GS.stats.quests++; GS.bank += q.pay; GS.stats.cash += q.pay; sfx('quest'); toast('Job done: ' + money(q.pay), 'good');
   if (q.bonus) { const left = addTo(GS.inv, mkI(q.bonus), invCap()); if (left) addTo(GS.stash, mkI(q.bonus), 999); toast('Bonus: ' + ITEMS[q.bonus].name, 'good'); }
   bus.emit('loadout'); saveGame();
 }
-function dropQuest(i) { const q = GS.quests.active[i]; if (!q) return; if (q.give) takeItem(q.give, 9); GS.quests.active.splice(i, 1); sfx('uiBack'); bus.emit('loadout'); }
+function dropQuest(i) { const q = GS.quests.active[i]; if (!q) return; GS.quests.active.splice(i, 1); purgeQuestItems(); sfx('uiBack'); bus.emit('loadout'); }
+// job items nobody is waiting for any more (an abandoned parcel, a spare sample) just disappear
+function purgeQuestItems() {
+  const A = GS.quests.active, keep = { parcel: A.filter(q => q.give === 'parcel').length, lockbox: A.some(q => q.type === 'heist') ? 9 : 0, sample: A.filter(q => q.type === 'sample').reduce((a, q) => a + q.goal, 0) };
+  for (const list of [GS.inv, GS.stash]) for (let i = list.length - 1; i >= 0; i--) { const it = list[i]; if (it.k !== 'i' || ITEMS[it.id].type !== 'quest') continue; const k = keep[it.id] || 0; if (it.n > k) { it.n = k; } keep[it.id] = k - it.n; if (it.n <= 0) list.splice(i, 1); }
+}
 function qAdd(q, n) { if (q.prog >= q.goal) return; q.prog = min(q.goal, q.prog + n); if (q.prog >= q.goal) { toast('Job ready to hand in: ' + q.title, 'good'); sfx('quest'); } else if (q.goal <= 12 || q.prog % 5 === 0) UI.questTick(q); }
 const nearPoi = (k, r) => { const p = W.pois[k]; return p && hypot(PL.x / T - p.x, PL.y / T - p.y) < r; };
 bus.on('kill', e => {
@@ -2940,7 +2967,7 @@ bus.on('loot', e => { for (const q of GS.quests.active) { if (q.type === 'raid' 
 bus.on('alarm', () => { for (const q of GS.quests.active) if (q.type === 'alarm') qAdd(q, 1); });
 bus.on('unlock', () => { for (const q of GS.quests.active) if (q.type === 'doors') qAdd(q, 1); });
 bus.on('hkill', e => { for (const q of GS.quests.active) if (q.type === 'heist' && e.base.name === q.data.base && !q.data.dropped) { q.data.down++; if (q.data.down >= q.data.need) { q.data.dropped = 1; dropBag(e.h.x, e.h.y + 4, [mkI('lockbox', 1)]); toast('One of them dropped the lockbox.', 'good'); } } });
-bus.on('death', () => { const Q = GS.quests; for (let i = Q.active.length - 1; i >= 0; i--) { const q = Q.active[i]; if (q.give || q.type === 'heist' || q.type === 'bell') Q.active.splice(i, 1); else if (q.type === 'far' || q.type === 'scout' || q.type === 'quiet') q.prog = 0; if (q.data) { q.data.dropped = 0; q.data.down = 0; q.data.rung = 0; } } });
+bus.on('death', () => { const Q = GS.quests; for (let i = Q.active.length - 1; i >= 0; i--) { const q = Q.active[i]; if (q.give || q.type === 'heist' || q.type === 'bell') Q.active.splice(i, 1); else if (q.type === 'far' || q.type === 'scout' || q.type === 'quiet') q.prog = 0; if (q.data) { q.data.dropped = 0; q.data.down = 0; q.data.rung = 0; } } purgeQuestItems(); });
 bus.on('day', () => refreshOffers(false));
 let HAULCASH = 0;
 bus.on('home', () => { for (const q of GS.quests.active) if (q.type === 'haul' && HAULCASH >= q.data.cash) qAdd(q, 1); });
@@ -3022,7 +3049,7 @@ UI.hud = function (dt) {
   E.mHun.classList.toggle('warn', p.hun < 20); E.mThi.classList.toggle('warn', p.thi < 20); E.mInf.classList.toggle('hide', p.inf < 1); E.mInf.classList.toggle('warn', p.inf >= 60);
   barW(E.noise.children[1], min(100, PL.noise / 4.2)); setT(E.seen, PL.seenBy ? '! ' + PL.seenBy : PL.sneak ? 'SNEAK' : '');
   setT(E.clock, 'DAY ' + GS.day + ' · ' + clockStr()); const zn = PL.safe ? 'Bunker (safe)' : PL.atShelter ? 'Shelter' : ZONEN[zoneAt(PL.tx, PL.ty)]; setT(E.zone, SIEGE.on ? '<span class="bad">UNDER ATTACK · ' + (SIEGE.left + (SIEGE.alive || 0)) + ' left</span>' : zn);
-  setT(E.cash, moneyH(GS.cash) + '<small>carried · ' + money(GS.bank) + ' banked</small>');
+  setT(E.cash, moneyH(GS.cash) + '<small>carried · bank ' + money(GS.bank) + '</small>');
   const t = PL.target, pr = E.prompt; if (t && !PL.act) { pr.classList.remove('hide'); pr.classList.toggle('no', !t.ok); setT(pr, KH('E') + esc(t.label) + (t.ok ? '' : '<small>' + esc(t.need) + '</small>')); } else pr.classList.add('hide');
   UI.hudLoadout(); UI.minimap();
   const Q = GS.quests.active; let qs = ''; for (const q of Q) { const done = questDone(q); qs += '<div' + (done ? ' class="ok"' : '') + '><b>' + esc(q.title) + '</b> ' + (done ? 'hand in at the board' : q.type === 'fetch' ? countItem(q.data.item) + '/' + q.goal : q.type === 'sample' ? countItem('sample') + '/' + q.goal : q.goal > 1 ? floor(q.prog) + '/' + q.goal : '') + '</div>'; } setT(E.qtrack, qs);
@@ -3077,7 +3104,7 @@ UI.act = function (a, d, el) {
   else if (a === 'use') { const it = GS.inv[+d.i]; if (it) { if (it.k === 'w') equipFromInv(+d.i); else if (!useItem(it.id)) sfx('deny'); } if (!GS.inv[+d.i] || GS.inv[+d.i] !== it) UI.sel = null; }
   else if (a === 'drop') { const i = +d.i, it = GS.inv[i]; if (it) { if (it.k === 'i' && ITEMS[it.id].type === 'quest') toast('Abandon the job at the board to get rid of that.', 'bad'); else { if (it.k === 'w' || d.all || it.n <= 1) { GS.inv.splice(i, 1); UI.sel = null; } else it.n--; bus.emit('loadout'); } } }
   else if (a === 'uneq') { if (d.i === 'armor' || d.i === 'pack') { const t = GS.eq[d.i]; if (t) { if (d.i === 'pack' && GS.inv.length + 1 > PACKSLOTS[0]) toast('Empty your backpack first.', 'bad'); else if (GS.inv.length >= invCap()) toast('Backpack full', 'bad'); else { GS.eq[d.i] = 0; GS.inv.push(mkI(d.i + t, 1)); bus.emit('loadout'); } } } else unequip(d.i); UI.sel = null; }
-  else if (a === 'st_in') { const i = +d.i, it = GS.inv[i]; if (it) { const cap = stashCap(GS.sh.lvl); if (it.k === 'w') { if (GS.stash.length < cap) { GS.stash.push(it); GS.inv.splice(i, 1); } else toast('Stash full', 'bad'); } else { const left = addTo(GS.stash, { k: 'i', id: it.id, n: it.n }, cap); if (left) { it.n = left; toast('Stash full', 'bad'); } else GS.inv.splice(i, 1); } bus.emit('loadout'); } }
+  else if (a === 'st_in') { const i = +d.i, it = GS.inv[i]; if (it && it.k === 'i' && ITEMS[it.id].type === 'quest') toast('That stays with you until the job is done.', 'bad'); else if (it) { const cap = stashCap(GS.sh.lvl); if (it.k === 'w') { if (GS.stash.length < cap) { GS.stash.push(it); GS.inv.splice(i, 1); } else toast('Stash full', 'bad'); } else { const left = addTo(GS.stash, { k: 'i', id: it.id, n: it.n }, cap); if (left) { it.n = left; toast('Stash full', 'bad'); } else GS.inv.splice(i, 1); } bus.emit('loadout'); } }
   else if (a === 'st_out') { const i = +d.i, it = GS.stash[i]; if (it) { if (it.k === 'w') { if (GS.inv.length < invCap()) { GS.inv.push(it); GS.stash.splice(i, 1); } else toast('Backpack full', 'bad'); } else { const left = addTo(GS.inv, { k: 'i', id: it.id, n: it.n }, invCap()); if (left) { it.n = left; toast('Backpack full', 'bad'); } else GS.stash.splice(i, 1); } bus.emit('loadout'); } }
   else if (a === 'st_eq') { const c = d.i, it = GS.eq[c]; if (it && GS.stash.length < stashCap(GS.sh.lvl)) { GS.stash.push(it); GS.eq[c] = null; if (GS.cur === c) GS.cur = CLS.find(k => GS.eq[k]) || 'melee'; bus.emit('loadout'); } }
   else if (a === 'st_all' || a === 'st_loot') { const cap = stashCap(GS.sh.lvl); for (let i = GS.inv.length - 1; i >= 0; i--) { const it = GS.inv[i]; if (a === 'st_loot' && !(it.k === 'w' || ['value', 'key', 'tool', 'mod', 'armor', 'pack'].includes(ITEMS[it.id].type))) continue; if (it.k === 'i' && ITEMS[it.id].type === 'quest') continue; if (it.k === 'w') { if (GS.stash.length < cap) { GS.stash.push(it); GS.inv.splice(i, 1); } } else { const left = addTo(GS.stash, { k: 'i', id: it.id, n: it.n }, cap); if (left) it.n = left; else GS.inv.splice(i, 1); } } bus.emit('loadout'); }
@@ -3157,7 +3184,7 @@ const PANELS = {
     const s = GS.stats, tips = ['Noise is everything. A gunshot carries across the whole street; a knife does not.', 'Sneaking halves how far the dead can see you, and a blade in the back of an unaware one does double damage.', 'An alarm clock thrown the other way buys you an empty room.', 'Close doors behind you. They can break them, but it takes time and it is loud.', 'Cash you carry is not safe until you walk into the bunker.', 'Green, purple and gold doors hide the best loot. Wren sells the keycards.', 'Screamers call everything nearby. Kill them first, or do not be seen.', 'Across the river the city pays better and bites harder. Past the wall it is worse.', 'A suppressor makes a gun quiet enough to use indoors.', 'The men at Hollow Camp and Fort Kessler never leave their fences. Neither does their loot.'];
     return `<div class="win nar">${head('RADIO')}<div class="body"><p>"${tips[(GS.day + floor(GS.clock / 6)) % tips.length]}"</p><div class="stat"><span>Days survived</span><b>${GS.day}</b></div><div class="stat"><span>Dead put down</span><b>${s.kills}</b></div><div class="stat"><span>Times you died</span><b>${s.deaths}</b></div><div class="stat"><span>Containers searched</span><b>${s.looted}</b></div><div class="stat"><span>Jobs done</span><b>${s.quests}</b></div><div class="stat"><span>Farthest from home</span><b>${s.far} paces</b></div><div class="stat"><span>Money made</span><b>${money(s.cash)}</b></div><div class="btns"><button class="btn" data-act="show" data-p="help">How to play</button></div></div></div>`;
   },
-  sleep() { const night = GS.clock >= 19 || GS.clock < 5; return `<div class="win nar">${head('BED')}<div class="body"><p>${night ? 'Sleep until morning?' : 'Sleep until tomorrow morning?'} You wake rested and healed, but hungry and thirsty. The game is saved.</p><p class="dim">The dead do not always let you sleep through the night.</p><div class="btns"><button class="btn pri" data-act="sleep">Sleep</button><button class="btn" data-act="close">Not yet</button></div></div></div>`; },
+  sleep() { const night = canSleep(); return `<div class="win nar">${head('BED')}<div class="body"><p>${night ? 'Sleep until morning? You wake rested and healed, but hungry and thirsty. The game is saved.' : 'You are not tired yet. Come back after dark, from 19:00 on. It is ' + clockStr() + ' now.'}</p><p class="dim">The dead do not always let you sleep through the night.</p><div class="btns"><button class="btn pri" data-act="sleep" ${night ? '' : 'disabled'}>Sleep</button><button class="btn" data-act="close">Not yet</button></div></div></div>`; },
   map() {
     let lab = ''; const pc = (x, y) => `left:${(x / MW * 100).toFixed(2)}%;top:${(y / MH * 100).toFixed(2)}%`;
     lab += `<span class="z" style="${pc(205, 60)}">ASHFORD</span><span class="z" style="${pc(610, 30)}">HARLOW</span><span class="z" style="${pc(980, 390)}">QUARANTINE</span>`;
@@ -3200,7 +3227,7 @@ UI.title = function () {
 // ---- first-run hints
 const HINTS = [
   [3, () => IN.touch ? 'Left thumb moves. Right thumb aims. Tap the right side, or press FIRE, to attack.' : 'WASD to move, mouse to aim, click to attack. E opens and searches.'],
-  [12, () => 'This bunker is safe. The stash keeps your things; the bed saves and heals.'],
+  [12, () => 'This bunker is safe. The stash keeps your things; the bed is for the night.'],
   [26, () => 'Outside, noise draws the dead. ' + (IN.touch ? 'SNEAK' : 'C to sneak') + ' and use your knife when you can.'],
   [48, () => 'Search houses for food, water and things to sell. The traders by the bunker buy it all.'],
   [80, () => 'Whatever you carry is lost if you die. Walk into the bunker to bank your money.']
@@ -3246,12 +3273,17 @@ function fit() {
 function startGame(isNew) {
   if (isNew) { wipeSave(); newGame(); } else if (!loadGame()) newGame();
   clearWorldEnts(); CORPSES.length = 0; CST.clear(); LOOTLEFT.clear(); SWALL.clear(); WINHP.clear();
+  resetWorld();
   for (const u of GS.unlocked) if (W.wal[u[0]] === WK.DOOR) setWall(u[0] % MW, floor(u[0] / MW), WK.DOOR_O);
-  applyShelter(); restock(); refreshOffers(false);
+  applyShelter(); restock(); refreshOffers(false); purgeQuestItems();
+  const wasDead = GS.dead; if (wasDead) respawn();   // the game was closed on the death screen
   PL.x = GS.p.x; PL.y = GS.p.y; if (boxHit(PL.x, PL.y, 4, 1)) { PL.x = W.shelter.spawn.x; PL.y = W.shelter.spawn.y; }
   Object.assign(PL, { act: null, reloadT: 0, swing: 0, fireCd: .3, flash: false, sneak: false, noise: 0, lastHurt: 99, safe: W.bld[tileOf(PL.y) * MW + tileOf(PL.x)] === W.shelter.bunker.id, target: null });
   CAM.x = PL.x; CAM.y = PL.y - 8; FLOWDIRTY = true; UI.playing = true; UI.close(); UI.$.title.classList.add('hide'); UI.$.hud.classList.remove('hide'); UI.last = {}; IN.tap = {}; IN.sprintBtn = false; UI.$.tRun.classList.remove('on');
-  UI.fade(isNew ? 'Day 1. The bunker door is the only thing between you and them.' : 'Day ' + GS.day + '. ' + clockStr()); AU.init(); stickDraw(); bus.emit('loadout');
+  UI.fade(isNew ? 'Day 1. The bunker door is the only thing between you and them.' : wasDead ? 'Day ' + GS.day + '. You wake up in the bunker with nothing.' : 'Day ' + GS.day + '. ' + clockStr()); AU.init(); stickDraw(); bus.emit('loadout');
+  // quitting does not shake off a chase: whatever was after you is still close
+  if (GS.chase > 0 && !PL.safe) { const zone = zoneAt(tileOf(PL.x), tileOf(PL.y)); for (let k = 0; k < GS.chase; k++) for (let tries = 0; tries < 14; tries++) { const a = rand(TAU), d = rand(150, 250), x = PL.x + cos(a) * d, y = PL.y + sin(a) * d, tx = tileOf(x), ty = tileOf(y); if (!inMap(tx, ty) || W.col[ty * MW + tx] || inShelter(x, y, 2)) continue; const z = spawnZombie(zType(zone, isNight()), x, y, {}); z.st = Z_CHASE; z.lost = 0; z.react = 1.5; z.lx = PL.x; z.ly = PL.y; break; } }
+  GS.chase = 0;
 }
 function update(dt) {
   FRAME++; pollInput(dt);
@@ -3342,9 +3374,11 @@ function loop(t) {
   if (CFG.fpsCap && t - PERF.lastFrame < 1000 / CFG.fpsCap - 1.5) return;
   let dt = (t - PERF.last) / 1000; PERF.last = t; PERF.lastFrame = t; if (!(dt > 0)) dt = .016; PERF.fps = lerp(PERF.fps, 1 / max(dt, .001), .06);
   if (dt > .25) dt = .016;
-  if (UI.playing && !UI.panel && !document.hidden) { if (dt > .034) { update(dt / 2); update(dt / 2); } else update(dt); }
-  else pollInput(dt), IN.tap.esc && 0;
-  if (IN.tap.esc || IN.tap.inv || IN.tap.map) { const tp = IN.tap; IN.tap = {}; if (tp.esc) UI.esc(); else if (UI.playing && !GS.dead) { const p = tp.inv ? 'inv' : 'map'; if (UI.panel === p) UI.close(); else if (!UI.panel) UI.show(p); } }
+  // menu keys are picked out first: update() clears every tap when it is done with them
+  const menu = IN.tap.esc ? 'esc' : IN.tap.inv ? 'inv' : IN.tap.map ? 'map' : null; if (menu) IN.tap.esc = IN.tap.inv = IN.tap.map = false;
+  if (UI.playing && !UI.panel && !document.hidden && menu !== 'esc') { const n = min(8, ceil(dt / .034)); for (let i = 0; i < n && UI.playing && !UI.panel; i++) update(dt / n); }   // slow frames are cut into small steps so nothing skips through a wall
+  else pollInput(dt);
+  if (menu) { IN.tap = {}; if (menu === 'esc') UI.esc(); else if (UI.playing && !GS.dead) { if (UI.panel === menu) UI.close(); else if (!UI.panel) UI.show(menu); } }
   draw(dt); if (UI.playing) UI.hud(dt);
 }
 // keys that open menus must work while the game is paused, so they are read here too
@@ -3354,9 +3388,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && UI.
 addEventListener('pagehide', () => { if (UI.playing && GS && !GS.dead) saveGame(); });
 // ---- boot
 loadCfg(); UI.build();
-const BOOT0 = performance.now(); buildLooks(); genWorld(); markUnreachable(); indexBuildings(); buildMapImage(); newGame(); const genMs = performance.now() - BOOT0;
+const BOOT0 = performance.now(); buildLooks(); genWorld(); markUnreachable(); resetWorld(); indexBuildings(); buildMapImage(); newGame(); const genMs = performance.now() - BOOT0;
 fit(); UI.title(); cloudInit();
-window.__TH = { W, RN, PL, ZS, HS, UI, IN, CFG, AU, CAM, PERF, SIEGE, POP, DROPS, FX, CORPSES, OBJ, LOOKS, G, WK, WEAP, ITEMS, genMs, get GS() { return GS; }, update, draw, fit, startGame, saveGame, loadGame, spawnZombie, noise, give, mkW, mkI, equipBest, explode, startSiege, rollLoot, bus, fireRay, hurtPlayer, respawn, sleep, makeQuest, QMAKE, interact, findTarget, buildFlow, flowAt, applyShelter, shelterUpgrade, restock, PANELS, throwItem, setWall, openDoor };
+if (/[?&](test|dev)/.test(location.search)) window.__TH = { W, RN, PL, ZS, HS, UI, IN, CFG, AU, CAM, PERF, SIEGE, POP, DROPS, FX, CORPSES, OBJ, LOOKS, G, WK, WEAP, ITEMS, genMs, get GS() { return GS; }, update, draw, fit, startGame, saveGame, loadGame, spawnZombie, noise, give, mkW, mkI, equipBest, explode, startSiege, rollLoot, bus, fireRay, hurtPlayer, respawn, sleep, makeQuest, QMAKE, interact, findTarget, buildFlow, flowAt, applyShelter, shelterUpgrade, restock, PANELS, throwItem, setWall, openDoor };
 if (!/[?&]test/.test(location.search)) requestAnimationFrame(loop);
 
 </script>

@@ -22,6 +22,15 @@ for (let step = 0; step < 60 * 60 * 14; step++) {
   D.update(1 / 60); if (step % 7 === 0) { D.draw(.016); D.UI.hud(.1); }
   if (D.GS.dead) { R.deaths++; for (let k = 0; k < 30; k++) D.update(1 / 60); await wait(1500); D.UI.act('respawn', {}); }
   for (const v of [PL.x, PL.y, D.GS.p.hp, D.GS.p.sta, D.GS.cash, D.GS.bank, D.GS.clock]) if (!isFinite(v)) { R.nan = step; step = 1e9; }
+  if (step % 30 === 0) { const g = D.GS, bad = m => { (R.bad = R.bad || {})[m] = (R.bad[m] || 0) + 1; };
+    const cap = [12, 18, 24, 30][g.eq.pack] || 12; if (g.inv.length > cap) bad('invOver'); if (g.stash.length > 30 + g.sh.lvl * 10) bad('stashOver');
+    for (const it of g.inv.concat(g.stash)) { if (it.k === 'i' ? !(D.ITEMS[it.id] && it.n > 0 && it.n <= 9 && Number.isInteger(it.n)) : !(D.WEAP[it.id] && it.r >= 0 && it.r <= 4)) bad('item:' + JSON.stringify(it)); }
+    if (g.cash < 0 || g.bank < 0 || !Number.isInteger(g.cash) || !Number.isInteger(g.bank)) bad('money:' + g.cash + '/' + g.bank);
+    for (const k of ['hp', 'sta', 'hun', 'thi', 'inf']) if (!(g.p[k] >= -0.001 && g.p[k] <= 100.001)) bad('vital:' + k);
+    if (!g.dead && (W.col[Math.floor(PL.y / 16) * 1152 + Math.floor(PL.x / 16)] & 1) && W.wal[Math.floor(PL.y / 16) * 1152 + Math.floor(PL.x / 16)] !== 3) bad('playerInSolid');
+    for (const z of D.ZS) { if (!isFinite(z.x + z.y + z.hp)) bad('zNaN'); const k = W.col[Math.floor(z.y / 16) * 1152 + Math.floor(z.x / 16)]; if ((k & 1) && W.wal[Math.floor(z.y / 16) * 1152 + Math.floor(z.x / 16)] !== 3) bad('zInSolid'); }
+    for (const c of ['melee', 'pistol', 'smg', 'shotgun', 'rifle', 'sniper']) { const w = g.eq[c]; if (w && D.WEAP[w.id].cls !== c) bad('eqCls'); if (w && c !== 'melee' && !(w.mag >= 0 && w.mag <= D.WEAP[w.id].mag)) bad('mag'); }
+    if (!(g.clock >= 0 && g.clock < 24)) bad('clock'); }
   if (step % 20000 === 0) { D.saveGame(); if (!D.loadGame()) { R.loadFail = step; break; } }
 }
 const g = D.GS; R.day = g.day; R.kills = g.stats.kills; R.lvl = g.sh.lvl; R.zs = D.ZS.length; R.inv = g.inv.length; R.stash = g.stash.length; R.bank = g.bank; R.quests = g.stats.quests; R.looted = g.stats.looted; R.plots = Object.keys(g.sh.plots); R.live = D.AU.live; R.fx = D.FX.length;

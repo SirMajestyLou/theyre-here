@@ -44,8 +44,11 @@ The game is written as parts in `src/` and joined into `index.html`:
 
 ## Tests
 
-Headless browser checks live in `test/` and run with Playwright:
+Headless browser checks live in `test/` and run with Playwright. The page only exposes its test hook when opened with `?test` or `?dev`.
 
 ```
-node test/run.mjs test/t2.js
+node test/run.mjs test/x1.js                              # exploit regressions
+Q='?dev' node test/run.mjs test/e2e.js                    # every control with real keyboard and mouse
+TOUCH=1 VW=390 VH=844 Q='?dev' node test/run.mjs test/e2e_touch.js   # every phone control with real taps
+node test/run.mjs test/bot.js                             # an automated player doing full loot runs
 ```

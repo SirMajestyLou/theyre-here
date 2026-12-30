@@ -116,7 +116,7 @@ function rollLoot(o) {
   let n = irand(c.n[0], c.n[1]) + (lock ? 1 : 0); let src = c.s; if ((o.d.cont === 'shelf' || o.d.cont === 'crate') && ROOMLOOT[o.rt]) src = ROOMLOOT[o.rt];
   while (n-- > 0) {
     let s = weighted(src); if (lock && s === 'junk') s = 'val'; if (lock >= 2 && s === 'val') s = 'valHi'; if (lock && s === 'gear') s = 'gearHi';
-    if (s === 'cash') { let v = round((8 + Math.random() * 26) * (c.cash || 1) * (.6 + zone * .7) * (1 + lock * .8)); const q = Math.random(); if (v >= 60 && q < .45) v = max(100, round(v / 100) * 100); else if (v >= 10 && q < .8) v = round(v / 10) * 10; out.push({ k: 'c', n: v }); }   // gold coins, silver coins or loose cash
+    if (s === 'cash') { let v = round((8 + Math.random() * 26) * (c.cash || 1) * (.9 + zone * .7) * (1 + lock * .8)); const q = Math.random(); if (v >= 60 && q < .45) v = max(100, round(v / 100) * 100); else if (v >= 10 && q < .8) v = round(v / 10) * 10; out.push({ k: 'c', n: v }); }   // gold coins, silver coins or loose cash
     else if (s === 'gun') out.push(rollWeapon(tier, luck, false)); else if (s === 'melee') out.push(rollWeapon(tier, luck, true));
     else { let id = weighted(POOL[s]); if (zone === 1 && !lock && (id === 'key3' || id === 'goldbar')) id = 'ring'; out.push(mkI(id, (ITEMS[id].type === 'food' || ITEMS[id].type === 'drink') && chance(.3) ? 2 : 1)); }
   }
@@ -125,12 +125,12 @@ function rollLoot(o) {
 
 // ---- zombies. sp: speed px/s, see: sight px, hear: hearing multiplier
 const ZT = {
-  walker:   { hp: 60, sp: 27, dmg: 9, cd: 1.1, see: 130, hear: 1, inf: 5, look: 'walker', xp: 1, kb: 1 },
-  runner:   { hp: 42, sp: 82, dmg: 7, cd: .75, see: 170, hear: 1.2, inf: 4, look: 'runner', xp: 2, kb: 1.2 },
-  crawler:  { hp: 36, sp: 19, dmg: 8, cd: 1.0, see: 90, hear: .8, inf: 12, look: 'crawler', xp: 1, kb: .6, low: 1 },
-  brute:    { hp: 340, sp: 31, dmg: 27, cd: 1.5, see: 140, hear: .9, inf: 6, look: 'brute', xp: 6, kb: .15, bash: 4 },
-  screamer: { hp: 48, sp: 44, dmg: 6, cd: 1.2, see: 190, hear: 1.5, inf: 4, look: 'screamer', xp: 3, kb: 1, scream: 1 },
-  armored:  { hp: 150, sp: 30, dmg: 13, cd: 1.2, see: 130, hear: 1, inf: 5, look: 'armored', xp: 4, kb: .5, armor: .45 }
+  walker:   { hp: 60, sp: 27, dmg: 9, cd: 1.1, see: 130, hear: 1, inf: 3, look: 'walker', xp: 1, kb: 1 },
+  runner:   { hp: 42, sp: 82, dmg: 7, cd: .75, see: 170, hear: 1.2, inf: 2.5, look: 'runner', xp: 2, kb: 1.2 },
+  crawler:  { hp: 36, sp: 19, dmg: 8, cd: 1.0, see: 90, hear: .8, inf: 8, look: 'crawler', xp: 1, kb: .6, low: 1 },
+  brute:    { hp: 340, sp: 31, dmg: 27, cd: 1.5, see: 140, hear: .9, inf: 4, look: 'brute', xp: 6, kb: .15, bash: 4 },
+  screamer: { hp: 48, sp: 44, dmg: 6, cd: 1.2, see: 190, hear: 1.5, inf: 3, look: 'screamer', xp: 3, kb: 1, scream: 1 },
+  armored:  { hp: 150, sp: 30, dmg: 13, cd: 1.2, see: 130, hear: 1, inf: 3, look: 'armored', xp: 4, kb: .5, armor: .45 }
 };
 // mix by zone (day). Night shifts weight toward runners.
 const ZMIX = [null,
@@ -149,7 +149,7 @@ const SHELTER_PERK = [null, 'A bed, a stash and four walls.', 'Garden plot. Stas
 const PLOT = {
   garden:    { name: 'Garden', need: 2, cost: 250, every: 45, cap: 8, desc: 'Grows food while you play.', out: l => mkI('veg', 1 + (l >= 3 ? 1 : 0)) },
   water:     { name: 'Water Collector', need: 3, cost: 350, every: 45, cap: 8, desc: 'Fills bottles while you play.', out: l => mkI('water', 1 + (l >= 3 ? 1 : 0)) },
-  scrap:     { name: 'Scrap Yard', need: 4, cost: 600, every: 40, cap: 10, desc: 'Sorts scrap into cash while you play.', out: l => ({ k: 'c', n: 25 + l * 22 }) },
+  scrap:     { name: 'Scrap Yard', need: 4, cost: 600, every: 40, cap: 10, desc: 'Sorts scrap into cash while you play.', out: l => ({ k: 'c', n: 10 + l * 6 }) },
   generator: { name: 'Generator', need: 5, cost: 900, every: 0, cap: 0, desc: 'Powers floodlights and speeds up the turrets.' },
   workshop:  { name: 'Workshop', need: 6, cost: 1300, every: 110, cap: 6, desc: 'Builds gear while you play.', out: l => mkI(weighted([['bandage', 5], ['decoy', 4], ['molotov', 3], ['grenade', 1 + l], ['key1', 1 + l * .6], ['drill', l * .7], ['medkit', l * .8], ['key2', max(0, l - 2) * .6], ['sil', max(0, l - 3) * .3]])) }
 };
