@@ -1331,6 +1331,7 @@ function genStreets(r, dir, roads, clearArea) {
 // ===================================================================== renderer: cached ground chunks, lifted walls, roofs, y-sorted sprites, light
 const RN = { V: null, L: null, vw: 480, vh: 270, ps: 4, camX: 0, camY: 0, ox: 0, oy: 0, gc: new Map(), wc: new Map(), rc: new Map(), rcPx: 0, items: [], n: 0, tick: 0, amb: [255, 255, 255], dark: 0, dyn: new Map(), built: 0, inB: 0 };
 const isSolidW = (tx, ty) => { if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return false; return SOLIDW[W.wal[ty * MW + tx]] === 1; };
+const FENCEW = ramp('3a2d22 5a4632 7d6548 9c835f b59c75 cdb891').c;   // weathered boards, paler than the dirt they stand on
 const isFence = (tx, ty) => { if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return false; const k = W.wal[ty * MW + tx]; return k >= WK.FENCE || SOLIDW[k] === 1; };
 function buildGround(cx, cy) {
   const c = cv(CP, CP), g = c.g, im = g.createImageData(CP, CP), d = new Uint32Array(im.data.buffer), X0 = cx * CP, Y0 = cy * CP, gnd = W.gnd;
@@ -1418,13 +1419,15 @@ function buildWalls(cx, cy) {
       if (kind === WK.GATE) { R(g, bx, by + 5, T, 23, OUTLINE); R(g, bx, by + 6, T, 21, RP.steel.c[2]); R(g, bx, by + 6, T, 1, RP.steel.c[4]); for (let q = 0; q < 4; q++) R(g, bx + q * 4, by + 6, 1, 21, RP.steel.c[1]); R(g, bx, by + 15, T, 4, K.yellow); for (let q = -1; q < 4; q++) for (let z = 0; z < 4; z++) R(g, bx + q * 5 + z + 1, by + 15 + z, 2, 1, K.black); R(g, bx, by + 26, T, 1, RP.steel.c[0]); }
       else if (kind === WK.GATE_O) { if (!isFence(tx - 1, ty) || W.wal[k - 1] !== WK.GATE_O) { R(g, bx, by + 5, 4, 23, OUTLINE); R(g, bx + 1, by + 6, 2, 21, RP.steel.c[3]); } else { R(g, bx + 12, by + 5, 4, 23, OUTLINE); R(g, bx + 13, by + 6, 2, 21, RP.steel.c[3]); } }
       else if (kind === WK.FENCE) {
+        // chain link: bright rails and posts with a dark outline so it reads against any ground
         const st = RP.steel.c;
-        if (horiz) { for (let y = 15; y < 27; y++) for (let x = 0; x < T; x++) if (((x + y) & 3) === 0 || ((x - y) & 3) === 0) R(g, bx + x, by + y, 1, 1, st[3]); R(g, bx, by + 14, T, 1, st[5]); R(g, bx, by + 27, T, 1, st[1]); R(g, bx + 7, by + 12, 2, 16, st[4]); R(g, bx + 7, by + 12, 1, 16, st[5]); }
-        if (n || s) { R(g, bx + 7, by + (n ? 0 : 12), 2, (s ? BAND : 27) - (n ? 0 : 12), st[3]); R(g, bx + 7, by + 12, 2, 2, st[5]); }
+        if (horiz) { R(g, bx, by + 9, T, 1, OUTLINE); R(g, bx, by + 27, T, 1, OUTLINE); for (let y = 12; y < 26; y++) for (let x = 0; x < T; x++) if (((x + y) & 3) === 0 || ((x - y) & 3) === 0) R(g, bx + x, by + y, 1, 1, st[4]); R(g, bx, by + 10, T, 2, st[5]); R(g, bx, by + 25, T, 2, st[3]); R(g, bx + 6, by + 7, 4, 21, OUTLINE); R(g, bx + 7, by + 8, 2, 19, st[5]); R(g, bx + 8, by + 8, 1, 19, st[3]); }
+        if (n || s) { const y0 = n ? 0 : 8, h = (s ? BAND : 27) - y0; R(g, bx + 5, by + y0, 6, h, OUTLINE); R(g, bx + 6, by + y0, 4, h, st[3]); R(g, bx + 6, by + y0, 1, h, st[5]); for (let y = y0 + 1; y < y0 + h; y += 3) R(g, bx + 7, by + y, 3, 1, st[1]); if (!n) R(g, bx + 5, by + 7, 6, 1, OUTLINE); }
       } else {
-        const wd = RP.wood.c;
-        if (horiz) { for (let q = 0; q < 4; q++) { R(g, bx + q * 4, by + 17, 3, 11, wd[3]); R(g, bx + q * 4 + 1, by + 16, 1, 1, wd[4]); R(g, bx + q * 4, by + 17, 1, 11, wd[5]); R(g, bx + q * 4 + 2, by + 18, 1, 10, wd[1]); } R(g, bx, by + 20, T, 1, wd[1]); R(g, bx, by + 25, T, 1, wd[1]); }
-        if (n || s) { R(g, bx + 6, by + (n ? 0 : 14), 4, (s ? BAND : 28) - (n ? 0 : 14), wd[2]); R(g, bx + 6, by + (n ? 0 : 14), 1, (s ? BAND : 28) - (n ? 0 : 14), wd[4]); for (let y = n ? 2 : 16; y < BAND; y += 6) R(g, bx + 6, by + y, 4, 1, wd[0]); }
+        // plank fence: tall pale boards with pointed tops, dark gaps and a dark outline
+        const wd = FENCEW;
+        if (horiz) { R(g, bx, by + 9, T, 19, OUTLINE); for (let q = 0; q < 4; q++) { const x = bx + q * 4; R(g, x, by + 10, 3, 17, wd[4]); R(g, x, by + 10, 1, 17, wd[5]); R(g, x + 2, by + 11, 1, 16, wd[3]); R(g, x, by + 8, 3, 1, OUTLINE); R(g, x + 1, by + 8, 1, 1, wd[5]); R(g, x, by + 9, 3, 1, wd[5]); } R(g, bx, by + 14, T, 2, wd[2]); R(g, bx, by + 22, T, 2, wd[2]); R(g, bx, by + 14, T, 1, wd[3]); R(g, bx, by + 22, T, 1, wd[3]); }
+        if (n || s) { const y0 = n ? 0 : 9, h = (s ? BAND : 28) - y0; R(g, bx + 4, by + y0, 8, h, OUTLINE); R(g, bx + 5, by + y0, 6, h, wd[4]); R(g, bx + 5, by + y0, 2, h, wd[5]); R(g, bx + 10, by + y0, 1, h, wd[3]); for (let y = y0 + (n ? 3 : 4); y < y0 + h; y += 5) R(g, bx + 5, by + y, 6, 1, wd[1]); if (!n) { R(g, bx + 4, by + 8, 8, 1, OUTLINE); } }
       }
     }
   }
