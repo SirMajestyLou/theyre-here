@@ -1,0 +1,13 @@
+const W = D.W, out = [], T = 16;
+const find = (type, n = 0, zone = 0) => W.buildings.filter(b => b && b.type === type && (!zone || b.zone === zone))[n];
+const go = async (name, x, y, ang, actors, night) => { D.P.x = x; D.P.y = y; D.P.ang = ang || 0; D.ACT.length = 0; for (const a of (actors || [])) D.ACT.push(D.actor(a[0], a[1], x + a[2], y + a[3], a[4], a[5] || 0, a[6])); D.RN.dark = night ? 1 : 0; D.RN.amb = night ? [46, 52, 92] : [255, 255, 255]; for (let i = 0; i < 12; i++) D.draw(); await shot('shot_' + name); out.push(name); };
+const b = find('house', 3, 1), r = b.rooms.slice().sort((p, q) => q.w * q.h - p.w * p.h)[0];
+await go('1_house', (r.x + r.w / 2) * T, (r.y + r.h - 1.5) * T, -0.4, [['walker', 2, -176, -62, 1, 1], ['walker', 7, 110, 150, 2, 2], ['runner', 0, 150, 130, 3, 1], ['walker', 4, -30, -40, 0, 0, 1]]);
+await go('2_street', 262 * T, 383.5 * T, 0, [['walker', 0, 90, -28, 3, 1], ['walker', 3, 120, 6, 3, 2], ['walker', 5, 150, -14, 3, 0], ['walker', 8, 180, 22, 3, 3], ['runner', 1, 60, 30, 3, 1], ['brute', 0, 200, -6, 3, 1], ['crawler', 0, 40, -40, 3, 0], ['walker', 9, -120, -30, 1, 1], ['walker', 1, 30, 20, 0, 0, 1], ['screamer', 0, 230, 30, 3, 0]]);
+const S = W.shelter; const tr = S.traders.map((t, i) => ['trader', i, t.x - 92 * T, t.y - 352 * T, 0, 0]);
+await go('3_shelter', 92 * T, 352 * T, 2.6, tr);
+await go('4_night', 584 * T + 40, 383.5 * T, 0.2, [['walker', 2, 110, -20, 3, 1], ['walker', 6, 140, 14, 3, 2], ['armored', 0, 170, -4, 3, 0], ['runner', 2, 96, 30, 3, 1], ['walker', 10, -90, 10, 1, 2]], 1);
+const hb = find('hospital', 0, 3), hr = hb.rooms.filter(q => q.type === 'ward')[0];
+await go('5_hospital', (hr.x + hr.w / 2) * T, (hr.y + hr.h - 1.5) * T, -2.4, [['nurse', 0, -40, -34, 1, 1], ['nurse', 1, 46, -50, 3, 2], ['walker', 3, -70, 6, 1, 0]]);
+await go('6_gang', W.pois.gang.x * T, (W.pois.gang.y + 4) * T, -1.57, [['bandit', 0, -40, -70, 0, 0], ['bandit', 2, 30, -90, 0, 0], ['bandit', 3, 70, -60, 3, 0]]);
+return out;

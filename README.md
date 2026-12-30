@@ -1,0 +1,51 @@
+# They're Here
+
+An original top-down pixel-art zombie survival looter that runs in any browser, on desktop and on phones.
+
+Leave the shelter, loot a very large open world, stay quiet because the dead follow sound, and carry what you find home to build the shelter up through 12 levels. Die and you lose everything you were carrying.
+
+## Play
+
+Open `index.html` in a browser. Nothing to install and no network needed: all art, fonts, sound and music are made in code inside that one file.
+
+| | Desktop | Phone (landscape or portrait) |
+|---|---|---|
+| Move | WASD | Left stick |
+| Aim | Mouse | Right stick |
+| Fire | Left click | Tap the aim side, or the FIRE button (never automatic) |
+| Run / sneak | Shift / C | RUN / SNEAK buttons |
+| Use, search, open | E | Action button |
+| Reload | R | RLD |
+| Throw | G | THROW |
+| Swap weapon | Mouse wheel, 1 to 6 | SWAP |
+| Heal, eat, drink | Q, Z, X | Quick buttons |
+| Flashlight, equip best | F, B | In the backpack |
+| Backpack, map, pause | Tab, M, Esc | Buttons at the top |
+
+## What is in it
+
+- One seamless world with three zones of rising danger: Ashford, Harlow across the river, and the quarantine zone behind the wall.
+- Six kinds of dead that hear gunshots, alarms, footsteps and drills, break doors and windows, and follow noise back to the shelter.
+- Melee weapons and guns in five rarities, silencers, grenades, fire bottles and noisemakers. No ammo and no durability, but guns must be reloaded.
+- Green, purple and gold keycards for locked rooms, and drills for safes.
+- Hunger, thirst, infection and stamina, kept simple.
+- A shelter with traders, a stash, a job board with 18 kinds of odd jobs, five upgradable plots, walls that take damage, turrets and night sieges.
+- Gold, silver and cash: 1 gold is 10 silver, 1 silver is 10 cash.
+- Armed human crews who only defend their own bases.
+- Settings for sound, graphics quality, zoom, resolution, lighting, touch control size and layout, and more.
+
+## Build
+
+The game is written as parts in `src/` and joined into `index.html`:
+
+```
+./build.sh
+```
+
+## Tests
+
+Headless browser checks live in `test/` and run with Playwright:
+
+```
+node test/run.mjs test/t2.js
+```
