@@ -7,10 +7,10 @@ call('buildTurret')(0); call('buildTurret')(1); out.tur = GS.sh.turrets.slice();
 sim(200); out.store = Object.fromEntries(Object.entries(GS.sh.plots).map(([k, s]) => [k, s.store]));
 const b0 = GS.bank; out.col = {}; for (const k in GS.sh.plots) out.col[k] = call('collectPlot')(k); out.bankGain = GS.bank - b0; out.inv = GS.inv.map(s => s && (s.id + 'x' + (s.n || 1))).filter(Boolean).join(' ');
 // turret: put zombies outside the gate
-tp(95, 368); for (let i = 0; i < 6; i++) D.spawnZombie('walker', (90 + i * 2) * 16, 380 * 16); const k0 = GS.stats.kills; sim(14); out.turretKills = GS.stats.kills - k0; out.zLeft = D.ZS.length;
+tp(864, 877); for (let i = 0; i < 6; i++) D.spawnZombie('walker', (859 + i * 2) * 16, 889 * 16); const k0 = GS.stats.kills; sim(14); out.turretKills = GS.stats.kills - k0; out.zLeft = D.ZS.length;
 // quests via real kills: cull + fire + defend
 D.ZS.length = 0; GS.quests.active = [D.makeQuest('cull', 1), D.makeQuest('fire', 1), D.makeQuest('alarm', 1)];
-tp(200, 400); for (let i = 0; i < 14; i++) D.spawnZombie('walker', 200 * 16 + 60 + (i % 5) * 9, 400 * 16 + (i / 5 | 0) * 9);
+tp(960, 889); for (let i = 0; i < 14; i++) D.spawnZombie('walker', 960 * 16 + 60 + (i % 5) * 9, 889 * 16 + (i / 5 | 0) * 9);
 D.throwItem('molotov', PL.x, PL.y, 0, 70); sim(6); out.afterMolotov = GS.quests.active.map(q => q.type + ':' + q.prog + '/' + q.goal); out.zAfterFire = D.ZS.length;
 D.throwItem('grenade', PL.x, PL.y, 0, 70); sim(4); out.afterNade = GS.quests.active.map(q => q.type + ':' + q.prog + '/' + q.goal);
 // decoy pulls zombies
@@ -21,5 +21,5 @@ let al = 0; D.bus.on('alarm', () => al++); for (let i = 0; i < 40 && !al; i++) {
 // turn in whatever is done
 GS.quests.active.forEach(q => { q.prog = q.goal; }); const bk = GS.bank; call('turnIn')(0); out.paid = GS.bank - bk; out.left = GS.quests.active.length;
 // sleep
-tp(95, 345); D.ZS.length = 0; GS.flags.noSiege = 1; const d0 = GS.day, c0 = GS.clock; D.sleep(); out.sleep = [d0, c0.toFixed(1), GS.day, GS.clock.toFixed(1)];
+tp(864, 854); D.ZS.length = 0; GS.flags.noSiege = 1; const d0 = GS.day, c0 = GS.clock; D.sleep(); out.sleep = [d0, c0.toFixed(1), GS.day, GS.clock.toFixed(1)];
 return out;

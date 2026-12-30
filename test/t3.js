@@ -1,14 +1,14 @@
 D.startGame(true); await wait(2300);
 const R = {}, GS = D.GS;
 // find a house in zone 1 with a fridge and go search it
-const b = W.buildings.find(q => q && q.type === 'house' && q.zone === 1 && Math.hypot(q.x - 95, q.y - 356) > 60);
+const b = W.buildings.find(q => q && q.type === 'house' && q.zone === 1 && Math.hypot(q.x - 864, q.y - 865) > 60);
 const objs = W.objs.filter(o => o.b === b.id && o.d.cont);
 R.house = { n: objs.length, kinds: objs.map(o => o.d.name).join(',') };
 let found = 0, got = [];
 D.bus.on('got', e => got.push(e.it.id + 'x' + e.n));
 for (const o of objs) {
   // stand on a free tile next to it
-  let spot = null; for (let j = -1; j <= o.d.h && !spot; j++) for (let i = -1; i <= o.d.w && !spot; i++) { const tx = o.tx + i, ty = o.ty + j; if (!(W.col[ty * 1152 + tx] & 1) && W.bld[ty * 1152 + tx] === b.id) spot = [tx, ty]; }
+  let spot = null; for (let j = -1; j <= o.d.h && !spot; j++) for (let i = -1; i <= o.d.w && !spot; i++) { const tx = o.tx + i, ty = o.ty + j; if (!(W.col[ty * 1728 + tx] & 1) && W.bld[ty * 1728 + tx] === b.id) spot = [tx, ty]; }
   if (!spot) { R.noSpot = (R.noSpot || 0) + 1; continue; }
   tp(spot[0], spot[1]); D.ZS.length = 0; sim(.3); const t = PL.target; if (!t || t.o !== o) { R.miss = (R.miss || []); R.miss.push(o.d.name + ':' + (t && t.label)); continue; }
   IN.tap.interact = true; sim(.1); const hadAct = !!PL.act; sim(2.2, () => { D.ZS.length = 0; }); found += hadAct ? 1 : 0;

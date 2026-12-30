@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>They're Here</title>
-<meta name="claude:search" content="They're Here is an original top-down pixel-art zombie survival looter played in the browser. Leave your shelter, loot a large open world of town, city and quarantine zone, keep quiet because zombies follow sound, and bring cash home to upgrade the shelter. Dark, gritty pixel art; keyboard and mouse on desktop, twin sticks on phones in landscape or portrait. Also called a zombie extraction shooter.">
+<meta name="claude:search" content="They're Here is an original top-down pixel-art zombie survival looter played in the browser. Leave your shelter, loot a very large open world that spreads out from your shelter in every direction, from town to city to the dead outer ring, keep quiet because zombies follow sound, and bring cash home to upgrade the shelter. Dark, gritty pixel art; keyboard and mouse on desktop, twin sticks on phones in landscape or portrait. Also called a zombie extraction shooter.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#141116">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -140,7 +140,7 @@ kbd{font:600 10px Pix,monospace;background:#141116;border:1px solid #4a424d;padd
 #title h1{margin:0;font:600 clamp(40px,13vmin,120px)/.9 Pix,monospace;color:#e8d9b0;text-shadow:4px 4px 0 #000,0 0 50px #b5482f99;letter-spacing:.03em}
 #title .sub{color:#c8a39a;font-weight:700;letter-spacing:.24em;text-transform:uppercase;font-size:clamp(10px,2.2vmin,14px);margin-bottom:14px}
 #title .btn{width:min(280px,80vw);min-height:44px;font-size:1em}#title .foot{position:absolute;bottom:calc(10px + var(--sab));left:0;right:0;color:#6c6470;font-size:.78em}
-#mapwrap{position:relative;line-height:0;background:#000;border:1px solid #000}#mapc{width:100%;height:auto;image-rendering:pixelated;display:block}
+#mapwrap{position:relative;line-height:0;background:#000;border:1px solid #000}#mapwrap{width:min(100%,calc(100vh - 150px));margin:0 auto}#mapc{width:100%;height:auto;image-rendering:pixelated;display:block}
 #mapwrap span{position:absolute;transform:translate(-50%,-50%);font:600 9px/1 Pix,monospace;color:#f0e8d0;text-shadow:1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;white-space:nowrap;pointer-events:none}
 #mapwrap span.z{color:#ffffff66;font-size:13px;letter-spacing:.2em}#mapwrap span.q{color:#f6c84a}#mapwrap span.me{color:#7fe07a;font-size:12px}
 .qcard{background:#141116;border:1px solid #000;box-shadow:0 0 0 1px #2e2931;padding:8px 10px;margin-bottom:6px}.qcard .n{font-weight:700;color:#e8d9b0}.qcard small{color:var(--dim)}.qcard .pay{font-weight:700;margin-top:3px}
@@ -152,7 +152,7 @@ kbd{font:600 10px Pix,monospace;background:#141116;border:1px solid #4a424d;padd
 <div id="ui"></div>
 <script>
 // ===================================================================== core
-const T = 16, MW = 1152, MH = 768, CT = 16, CP = CT * T, CW = MW / CT, CH = MH / CT, WUP = 12, BAND = T + WUP;
+const T = 16, MW = 1728, MH = 1728, CT = 16, CP = CT * T, CW = MW / CT, CH = MH / CT, WUP = 12, BAND = T + WUP;
 const PI = Math.PI, TAU = PI * 2;
 const { abs, min, max, floor, ceil, round, sqrt, sin, cos, atan2, hypot, sign } = Math;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -784,9 +784,9 @@ const W = {
   objs: [], cobjs: [], cdecals: [], buildings: [null], doors: new Map(), lights: [], pois: {}, spawns: [], humans: [], ready: false
 };
 for (let i = 0; i < CW * CH; i++) { W.cobjs.push([]); W.cdecals.push([]); }
-const RIVER_W = 10, QWALL = 812, HWY = 380, HWY_W = 7;
-const riverX = ty => 410 + round(14 * sin(ty / 61) + 8 * sin(ty / 23 + 1.3));
-const zoneAt = (tx, ty) => tx >= QWALL ? 3 : tx >= riverX(ty) + RIVER_W ? 2 : 1;
+const RIVER_W = 10;
+const riverX = ty => 1252 + round(8 * sin(ty / 61) + 5 * sin(ty / 23 + 1.3));   // the river runs north to south through the east side
+const zoneAt = (tx, ty) => { const d = hypot(tx - 864, ty - 864); return d < 330 ? 1 : d < 640 ? 2 : 3; };
 const gAt = (tx, ty) => W.gnd[ty * MW + tx], wAt = (tx, ty) => (tx < 0 || ty < 0 || tx >= MW || ty >= MH) ? 1 : W.wal[ty * MW + tx];
 const colAt = (tx, ty) => (tx < 0 || ty < 0 || tx >= MW || ty >= MH) ? 7 : W.col[ty * MW + tx];
 const recol = i => { W.col[i] = WKCOL[W.wal[i]] | W.ocol[i]; };
@@ -1041,15 +1041,48 @@ const SPEC = {
   down: { types: [['office', 5], ['apartment', 5], ['clothes', 1.5], ['diner', 1.5], ['grocery', 1], ['pharmacy', .6], ['hardware', .8], ['garage', .8]], setback: [1, 1], gap: [1, 2], pave: G.WALK },
   ruin: { types: [['office', 4], ['apartment', 6], ['garage', 1], ['pharmacy', .7], ['clothes', 1], ['warehouse', 1], ['gunshop', .4]], setback: [1, 1], gap: [1, 3], pave: G.WALK }
 };
+// The shelter sits dead centre. Streets run out from it in every direction, and the land gets richer and deadlier
+// the farther you walk: zone 1 is the town around the shelter, zone 2 the city belt, zone 3 the dead outer ring.
+const MID = MW >> 1, Z1R = 330, Z2R = 640;
+const GX0 = 50, GP = 56, GCOLS = 29, CC = 14, CR = 19, RIVC = 21;     // street grid: column lines at GX0 + GP * k
+const GYS = [43, 80, 117, 154, 191, 228, 265, 347, 384, 421, 458, 495, 532, 614, 651, 688, 725, 762, 799, 836, 887, 924, 961, 998, 1035, 1072, 1109, 1191, 1228, 1265, 1302, 1339, 1376, 1458, 1495, 1532, 1569, 1606, 1643, 1680];
+const GROWS = GYS.length - 1;
+const SITES = { fort: [12, 0, 5, 4], lab: [13, 36, 3, 2], depot: [5, 12, 2, 2], works: [22, 25, 2, 2], camp: [12, 26, 1, 1] };   // col, row, cols, rows
+const FIXED = { '18,12': 'gang', '9,16': 'trailers', '17,22': 'school', '10,21': 'church' };
+const RING1 = ['res', 'com', 'gas', 'com', 'shelter', 'com', 'park', 'com', 'com'];
+const blockRect = (c, j) => ({ x0: GX0 + GP * c + 6, x1: GX0 + GP * (c + 1) - 2, y0: GYS[j] + 6, y1: GYS[j + 1] - 2 });
+function blockKind(c, j) {
+  if (c < 0 || j < 0 || c >= GCOLS || j >= GROWS) return 'off';
+  if (c === CC && j === CR) return 'shelter';
+  for (const k in SITES) { const s = SITES[k]; if (c >= s[0] && c < s[0] + s[2] && j >= s[1] && j < s[1] + s[3]) return '@' + k; }
+  if (c === RIVC) return 'river';
+  if (FIXED[c + ',' + j]) return FIXED[c + ',' + j];
+  if (abs(c - CC) <= 1 && abs(j - CR) <= 1) return RING1[(j - CR + 1) * 3 + c - CC + 1];
+  const bx = GX0 + GP * c + 30, by = (GYS[j] + GYS[j + 1]) / 2, dx = bx - MID, dy = by - MID, d = hypot(dx, dy), z = d < Z1R ? 1 : d < Z2R ? 2 : 3;
+  const big = GYS[j + 1] - GYS[j] > 60, h = hash2(c * 7 + 3, j * 13 + 5) >>> 0, p = h % 1000, clus = ((hash2(floor((c + 1) / 3) + 50, floor(j / 4) + 90) >>> 0) % 100) * .45 + ((h >>> 10) % 100) * .2 + (50 + 50 * sin(c * .55 + 1.2) * cos(j * .33 + 2.1)) * .35;
+  const sec = abs(dx) > abs(dy) ? (dx > 0 ? 'E' : 'W') : (dy > 0 ? 'S' : 'N');
+  // open country between the built-up parts: more of it out west and far from home
+  const wild = d < 230 ? 0 : (z === 1 ? 30 : z === 2 ? 44 : 50) + (sec === 'W' ? 8 : sec === 'S' ? 4 : 0);
+  if (clus < wild) return !big && z < 3 && (h >>> 20) % 10 < (sec === 'W' ? 5 : 2) ? 'farm' : 'wild';
+  if (big) return z === 3 ? (p < 500 ? 'ind' : p < 700 ? 'yard' : 'slum') : (p < 450 ? 'ind' : p < 600 ? 'yard' : sec === 'N' ? 'ind' : 'slum');
+  // each direction leans its own way: yards and depots north, the dense city east, shanties south, suburbs west
+  if (p >= 900) return sec === 'N' ? 'yard' : sec === 'S' ? 'slum' : z === 1 ? (sec === 'E' ? 'com' : 'res') : z === 2 ? (sec === 'E' ? 'down' : 'res') : 'ruin';
+  if (z === 1) return p < 470 ? 'res' : p < 740 ? 'com' : p < 790 ? 'park' : p < 835 ? 'parking' : p < 850 ? 'school' : p < 862 ? 'church' : p < 885 ? 'gas' : 'com';
+  if (z === 2) return p < 520 ? 'down' : p < 630 ? 'res' : p < 720 ? 'com' : p < 770 ? 'parking' : p < 795 ? 'plaza' : p < 812 ? 'school' : p < 850 ? 'park' : p < 870 ? 'gas' : p < 888 ? 'hospital' : 'church';
+  return p < 610 ? 'ruin' : p < 690 ? 'down' : p < 750 ? 'parking' : p < 790 ? 'plaza' : p < 812 ? 'hospital' : p < 828 ? 'crash' : p < 870 ? 'park' : 'ruin';
+}
+const isOpenLand = k => k === 'wild' || k === 'farm' || k === 'river' || k === 'off';
 function genWorld() {
   const r = RNG(20261229), dir = new Uint8Array(NT), roads = [];
+  const kinds = []; for (let j = 0; j < GROWS; j++) for (let c = 0; c < GCOLS; c++) kinds.push(blockKind(c, j));
+  const kindAt = (c, j) => (c < 0 || j < 0 || c >= GCOLS || j >= GROWS) ? 'off' : kinds[j * GCOLS + c];
   // ---- terrain
   for (let ty = 0; ty < MH; ty++) {
     const rx = riverX(ty);
     for (let tx = 0; tx < MW; tx++) {
-      const z = tx >= QWALL ? 3 : tx >= rx + RIVER_W ? 2 : 1, n = nA(tx * 7, ty * 7), f = nA(tx * 3 + 900, ty * 3 + 400);
+      const z = zoneAt(tx, ty), n = nA(tx * 7, ty * 7), f = nA(tx * 3 + 900, ty * 3 + 400), m = min(tx, ty, MW - 1 - tx, MH - 1 - ty);
       let g = n > (z === 1 ? 92 : z === 2 ? 150 : 185) ? G.GRASS : G.DIRT;
-      if ((z === 1 && ty > 528 && f > 64) || (tx < 56 && f > 80) || (ty < 26 && f > 70) || (ty > MH - 28 && f > 60) || f > 214 || (z === 1 && ty < 240 && tx < 150 && f > 118) || (tx > MW - 30 && f > 70)) g = G.FOREST;
+      if (f > 128 || (m < 44 && f > 60)) g = G.FOREST;
       if (tx >= rx && tx < rx + RIVER_W) g = G.WATER; else if (tx >= rx - 2 && tx < rx + RIVER_W + 2) g = G.GRAVEL;
       W.gnd[ty * MW + tx] = g;
     }
@@ -1062,45 +1095,29 @@ function genWorld() {
     if (horiz) { for (let x = x0; x <= x1; x++) { for (let k = 0; k < w; k++) put(x, y0 + k); } for (let x = x0; x <= x1; x++) { walk(x, y0 - 1); walk(x, y0 + w); } }
     else { for (let y = y0; y <= y1; y++) { for (let k = 0; k < w; k++) put(x0 + k, y); } for (let y = y0; y <= y1; y++) { walk(x0 - 1, y); walk(x0 + w, y); } }
   }
-  road(4, HWY, MW - 5, HWY, HWY_W);
-  road(60, 150, MW - 20, 150, 5); road(60, 620, MW - 20, 620, 5);
-  road(120, 150, 120, 624, 5); road(211, 150, 211, 624, 5); road(313, 150, 313, 624, 5);
-  road(470, 150, 470, 624, 5); road(755, 150, 755, 624, 5); road(830, 150, 830, 624, 5); road(1115, 150, 1115, 624, 5);
-  road(641, 60, 641, 150, 5); road(641, 624, 641, 720, 5); road(944, 100, 944, 150, 5); road(1001, 624, 1001, 660, 5);
-  road(60, 150, 60, 240, 3); road(160, 624, 160, 668, 3);
-  const blocks = [];
-  function cityGrid(xs, ys, kindFn) {
-    const X0 = xs[0][0], X1 = xs[xs.length - 1][0] + xs[xs.length - 1][1] - 1, Y0 = ys[0][0], Y1 = ys[ys.length - 1][0] + ys[ys.length - 1][1] - 1;
-    for (const [x, w] of xs) road(x, Y0, x, Y1, w, { walk: 1 });
-    for (const [y, w] of ys) road(X0, y, X1, y, w, { walk: 1 });
-    for (let j = 0; j < ys.length - 1; j++) for (let i = 0; i < xs.length - 1; i++) blocks.push({ x0: xs[i][0] + xs[i][1] + 1, x1: xs[i + 1][0] - 2, y0: ys[j][0] + ys[j][1] + 1, y1: ys[j + 1][0] - 2, kind: kindFn(i, j), i, j });
-  }
-  const YS = [[269, 5], [306, 5], [343, 5], [HWY, HWY_W], [419, 5], [456, 5], [493, 5]];
-  const YS2 = [[232, 5]].concat(YS, [[530, 5]]);
-  // zone 1: the town of Ashford
-  cityGrid([[160, 5], [211, 5], [262, 5], [313, 5], [364, 5]], YS, (i, j) => (j === 2 || j === 3) ? (i === 0 ? (j === 2 ? 'gas' : 'church') : i === 3 ? (j === 2 ? 'school' : 'com') : 'com') : (i === 1 && j === 0 ? 'park' : 'res'));
-  // zone 2: the city of Harlow
-  const XS2 = [[470, 5], [527, 5], [584, 5], [641, 5], [698, 5], [755, 5]];
-  cityGrid(XS2, YS2, (i, j) => { const k = i + j * 5; return k === 17 ? 'plaza' : k === 6 ? 'parking' : k === 28 ? 'parking' : k === 12 ? 'school' : (j === 0 || j === 7) ? (i % 2 ? 'res' : 'down') : 'down'; });
-  cityGrid(XS2, [[150, 5], [232, 5]], (i) => i === 2 ? 'yard' : 'ind');
-  cityGrid(XS2, [[530, 5], [620, 5]], (i) => i === 3 ? 'gang' : i === 1 ? 'ind' : 'slum');
-  // zone 3: the quarantine zone
-  const XS3 = [[830, 5], [887, 5], [944, 5], [1001, 5], [1058, 5], [1115, 5]];
-  cityGrid(XS3, YS2, (i, j) => { const k = i + j * 5; return k === 11 ? 'hospital' : k === 23 ? 'crash' : k === 2 ? 'parking' : k === 33 ? 'plaza' : 'ruin'; });
+  // a stretch of street exists where it borders something built, or where it is one of the through roads
+  const artV = k => k === CC || k === CC + 1 || (k - CC + 300) % 3 === 0, artH = j => j === CR || j === CR + 1 || j === 7 || j === 13 || j === 26 || j === 33 || (j < CR ? (CR - j) % 4 === 0 : (j - CR - 1) % 4 === 0);
+  const want = (a, b, art) => { const sa = a[0] === '@', sb = b[0] === '@'; if (sa && sb) return 0; if (sa || sb) return 2; const oa = isOpenLand(a), ob = isOpenLand(b); if (!oa || !ob) return 2; return art ? 1 : 0; };
+  for (let k = 0; k <= GCOLS; k++) { const x = GX0 + GP * k; let st = -1, sw = 0; for (let j = 0; j <= GROWS; j++) { const wv = j < GROWS ? want(kindAt(k - 1, j), kindAt(k, j), artV(k)) : 0; if (wv !== sw) { if (sw) road(x, GYS[st], x, GYS[j] + 4, 5, sw === 2 ? { walk: 1 } : {}); st = j; sw = wv; } } }
+  for (let j = 0; j <= GROWS; j++) { const y = GYS[j]; let st = -1, sw = 0; for (let c = 0; c <= GCOLS; c++) { const wv = c < GCOLS ? want(kindAt(c, j - 1), kindAt(c, j), artH(j)) : 0; if (wv !== sw) { if (sw) road(GX0 + GP * st, y, GX0 + GP * c + 4, y, 5, sw === 2 ? { walk: 1 } : {}); st = c; sw = wv; } } }
+  road(830, 149, 830, 193, 5);     // the way into Fort Kessler
+  const blocks = [], extra = { farms: [], trailers: [] };
+  for (let j = 0; j < GROWS; j++) for (let c = 0; c < GCOLS; c++) { const kind = kindAt(c, j); if (kind[0] === '@' || kind === 'shelter' || kind === 'off') continue; blocks.push(Object.assign(blockRect(c, j), { kind, i: c, j })); }
   // centre lines and crossings, now that every junction is known
   for (const rd of roads) {
     if (rd.w < 5) continue; const c = rd.w >> 1;
     if (rd.horiz) { for (let x = rd.x0; x <= rd.x1; x++) { const i = (rd.y0 + c) * MW + x; if (dir[i] === 1) W.gnd[i] = G.ROADH; if (rd.o.walk && x < rd.x1) { const a = dir[rd.y0 * MW + x] & 2, b = dir[rd.y0 * MW + x + 1] & 2; if (!a !== !b) { const cx = a ? x + 1 : x; for (let k = 0; k < rd.w; k++) if (dir[(rd.y0 + k) * MW + cx] === 1) W.gnd[(rd.y0 + k) * MW + cx] = G.CROSSV; } } } }
     else for (let y = rd.y0; y <= rd.y1; y++) { const i = y * MW + rd.x0 + c; if (dir[i] === 2) W.gnd[i] = G.ROADV; if (rd.o.walk && y < rd.y1) { const a = dir[y * MW + rd.x0] & 1, b = dir[(y + 1) * MW + rd.x0] & 1; if (!a !== !b) { const cy = a ? y + 1 : y; for (let k = 0; k < rd.w; k++) if (dir[cy * MW + rd.x0 + k] === 2) W.gnd[cy * MW + rd.x0 + k] = G.CROSSH; } } }
   }
-  // quarantine wall with open gates where the roads pass
-  for (let ty = 0; ty < MH; ty++) for (let k = 0; k < 2; k++) { const i = ty * MW + QWALL + k; if (!dir[i]) { W.gnd[i] = G.CONC; W.wal[i] = WK.WALL; W.mat[i] = MAT.CONC; } }
   const clearArea = (x, y, w, h) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { if (!inMap(x + i, y + j)) return false; const k = (y + j) * MW + x + i; if (dir[k] || W.wal[k] || W.bld[k] || W.ocol[k] || W.res[k] || W.gnd[k] === G.WATER) return false; } return true; };
   const path = (x0, y0, x1, y1, g) => { let x = x0, y = y0; for (let n = 0; n < 200; n++) { const i = y * MW + x; if (inMap(x, y) && !dir[i] && !W.wal[i] && W.gnd[i] !== G.WALK) { W.gnd[i] = g; W.res[i] = 1; } if (x === x1 && y === y1) break; if (y !== y1) y += sign(y1 - y); else x += sign(x1 - x); } };
   const scatter = (name, x, y, w, h, n, v) => { for (let k = 0; k < n; k++) { const d = OBJ[name], tx = x + r.int(0, max(0, w - d.w)), ty = y + r.int(0, max(0, h - d.h)); if (clearArea(tx, ty, d.w, d.h)) addObj(name, tx, ty, v === undefined ? r.int(0, d.vars - 1) : v); } };
   const fence = (x0, y0, x1, y1, kind, mat, gaps = []) => { for (let x = x0; x <= x1; x++) for (const y of [y0, y1]) if (!gaps.some(q => q[1] === y && abs(q[0] - x) <= (q[2] || 1)) && clearArea(x, y, 1, 1)) setW(x, y, kind, mat); for (let y = y0; y <= y1; y++) for (const x of [x0, x1]) if (!gaps.some(q => q[0] === x && abs(q[1] - y) <= (q[2] || 1)) && clearArea(x, y, 1, 1)) setW(x, y, kind, mat); };
   // ---- blocks
-  const queues = { 1: ['grocery', 'pharmacy', 'hardware', 'diner', 'police', 'garage', 'clothes', 'gunshop'], 2: ['bank', 'police', 'pharmacy', 'gunshop', 'grocery', 'hardware', 'bank', 'pharmacy', 'grocery', 'gunshop', 'police'], 3: ['pharmacy', 'gunshop', 'police', 'bank', 'pharmacy', 'gunshop', 'bank', 'grocery'] };
+  // the shops worth a trip come round again and again, so every direction has its own grocery, pharmacy, gun shop...
+  const QBASE = { 1: ['grocery', 'pharmacy', 'hardware', 'diner', 'police', 'garage', 'clothes', 'gunshop'], 2: ['bank', 'police', 'pharmacy', 'gunshop', 'grocery', 'hardware', 'bank', 'pharmacy', 'grocery', 'gunshop', 'police'], 3: ['pharmacy', 'gunshop', 'police', 'bank', 'pharmacy', 'gunshop', 'bank', 'grocery'] };
+  const queues = { 1: [], 2: [], 3: [] }, refill = z => { if (!queues[z].length) queues[z] = r.shuffle ? r.shuffle(QBASE[z].slice()) : QBASE[z].slice(); return queues[z]; };
+  const poi = (k, x, y) => { const p = W.pois[k]; if (!p || hypot(x - MID, y - MID) < hypot(p.x - MID, p.y - MID)) W.pois[k] = { x, y }; };
   function dress(b, bk, spec, sd) {
     const f = b.front; if (f && f.ext) { if (f.side === 0) path(f.ox, f.oy, f.ox, bk.y0 - 1, G.PAD); else if (f.side === 2) path(f.ox, f.oy, f.ox, bk.y1 + 1, G.PAD); }
     for (const d of b.doors) if (d.ext && inMap(d.ox, d.oy)) { const i = d.oy * MW + d.ox; if (!dir[i] && SOFT[W.gnd[i]] === 2) W.gnd[i] = G.PAD; W.res[i] = 1; }
@@ -1119,7 +1136,7 @@ function genWorld() {
   function lotRow(bk, sd, spec, zone) {
     const depth = ((bk.y1 - bk.y0 + 1) >> 1) - 1; let x = bk.x0 + r.int(0, 2);
     for (let guard = 0; guard < 12; guard++) {
-      const q = queues[zone], useQ = spec !== SPEC.res && q.length && r.chance(.45);
+      const q = refill(zone), useQ = spec !== SPEC.res && r.chance(.2);
       let type = useQ ? q[0] : r.weighted(spec.types), dm = DIM[type] || DIM.house;
       const sb = r.int(spec.setback[0], spec.setback[1]);
       let bw = r.int(dm[0], dm[1]), bh = min(r.int(dm[2], dm[3]), depth - sb);
@@ -1138,6 +1155,20 @@ function genWorld() {
   for (const bk of blocks) {
     const w = bk.x1 - bk.x0 + 1, h = bk.y1 - bk.y0 + 1, zone = zoneAt(bk.x0, bk.y0), cx = bk.x0 + (w >> 1), cy = bk.y0 + (h >> 1);
     const spec = SPEC[bk.kind];
+    if (!isOpenLand(bk.kind)) for (let y = bk.y0 - 1; y <= bk.y1 + 1; y++) for (let x = bk.x0 - 1; x <= bk.x1 + 1; x++) { const i = y * MW + x; if (W.gnd[i] === G.FOREST) W.gnd[i] = G.GRASS; }
+    if (bk.kind === 'farm') { extra.farms.push(bk); continue; }
+    if (bk.kind === 'trailers') { extra.trailers.push(bk); continue; }
+    if (bk.kind === 'wild') {
+      // something to find, and something to hide behind, even out in the open
+      const k = hash2(bk.i * 31 + 7, bk.j * 17 + 3) >>> 0, t = k % 7;
+      if (t === 0) { scatter('carD', bk.x0 + 4, bk.y0 + 4, w - 10, h - 10, 2); scatter('duffel', cx - 4, cy - 3, 8, 6, 1); scatter('rock', bk.x0, bk.y0, w, h, 6); }
+      else if (t === 1) { scatter('tent', cx - 6, cy - 5, 12, 10, 3); if (clearArea(cx, cy, 1, 1)) addObj('campfire', cx, cy, 0); scatter('crate', cx - 6, cy - 5, 12, 10, 2); scatter('duffel', cx - 5, cy - 4, 10, 8, 1); }
+      else if (t === 2) { scatter('hay', bk.x0 + 2, bk.y0 + 2, w - 6, h - 6, 5); scatter('barrel', cx - 8, cy - 6, 16, 12, 3); scatter('bigcrate', cx - 8, cy - 6, 16, 12, 1); }
+      else if (t === 3) { scatter('truckH', cx - 8, cy - 4, 14, 8, 1); scatter('milcrate', cx - 6, cy - 4, 12, 8, 1 + (zone > 1)); scatter('sandbag', cx - 8, cy - 6, 16, 12, 5); }
+      else scatter('rock', bk.x0, bk.y0, w, h, 5);
+      continue;
+    }
+    if (bk.kind === 'river') continue;
     if (spec) {
       if (spec.pave) rectG(bk.x0, bk.y0, w, h, spec.pave);
       lotRow(bk, 0, spec, zone); lotRow(bk, 2, spec, zone);
@@ -1149,7 +1180,7 @@ function genWorld() {
       scatter('treeGold', bk.x0, bk.y0, w, h, 9); scatter('treeRust', bk.x0, bk.y0, w, h, 8); scatter('bench', bk.x0, cy - 2, w, 1, 4); scatter('bush', bk.x0, bk.y0, w, h, 14); scatter('tent', bk.x0 + 4, bk.y0 + 3, w - 8, h - 8, 3); scatter('campfire', cx - 4, cy + 2, 6, 4, 1);
     } else if (bk.kind === 'plaza') {
       rectG(bk.x0, bk.y0, w, h, G.WALK); scatter('tent', bk.x0 + 2, bk.y0 + 2, w - 6, h - 6, 7); scatter('jersey', bk.x0, bk.y0, w, 1, 6); scatter('jersey', bk.x0, bk.y1, w, 1, 6); scatter('milcrate', bk.x0 + 2, bk.y0 + 2, w - 4, h - 4, 4); scatter('truckH', bk.x0 + 2, bk.y0 + 2, w - 8, h - 5, 2, 2); scatter('sandbag', bk.x0, bk.y0, w, h, 8); scatter('burnbarrel', bk.x0, bk.y0, w, h, 3); scatter('floodlight', bk.x0 + 2, bk.y0 + 2, w - 4, h - 4, 2);
-      if (zone === 3) W.pois.fema = { x: cx, y: cy };
+      if (zone === 3) poi('fema', cx, cy);
     } else if (bk.kind === 'parking') {
       parkingLot(bk.x0, bk.y0, bk.x1, bk.y1, .34); scatter('lampOff', bk.x0, bk.y0, w, h, 4);
     } else if (bk.kind === 'gas') {
@@ -1158,22 +1189,22 @@ function genWorld() {
       const g2 = mkBuilding(bk.x0 + 26, bk.y0 + 2, 14, 11, 'garage', 2, r); dress(g2, bk, SPEC.com, 2);
       rectG(bk.x0 + 6, bk.y0 + 17, 20, 8, G.CONC); for (const px of [8, 14, 20]) { addObj('gaspump', bk.x0 + px, bk.y0 + 19, 0); addObj('gaspump', bk.x0 + px, bk.y0 + 22, 0); }
       scatter('carV', bk.x0 + 9, bk.y0 + 17, 16, 8, 2); scatter('fuel', bk.x0 + 28, bk.y0 + 15, 10, 4, 3); scatter('tires', bk.x0 + 28, bk.y0 + 14, 14, 6, 3); scatter('truckH', bk.x0 + 28, bk.y0 + 20, 12, 6, 1); addObj('sign', bk.x0 + 1, bk.y1 - 2, 1);
-      W.pois.gas = { x: bk.x0 + 16, y: bk.y0 + 20 };
+      poi('gas', bk.x0 + 16, bk.y0 + 20);
     } else if (bk.kind === 'church') {
       const b = mkBuilding(bk.x0 + 3, bk.y0 + 4, 15, 22, 'church', 2, r, { oneDoor: 1 }); dress(b, bk, SPEC.res, 2);
       fence(bk.x0 + 22, bk.y0 + 3, bk.x1 - 2, bk.y1 - 3, WK.FENCE_W, 0, [[bk.x0 + 22, cy, 1], [bk.x0 + 32, bk.y1 - 3, 1]]);
       for (let gy = bk.y0 + 6; gy < bk.y1 - 6; gy += 4) for (let gx = bk.x0 + 25; gx < bk.x1 - 4; gx += 3) if (r.chance(.8) && clearArea(gx, gy, 1, 1)) { addObj('grave', gx, gy, r.int(0, 2)); if (r.chance(.35)) addDecal('ash', gx * T - 4, (gy + 1) * T, r.int(0, 1)); }
-      scatter('treeDead', bk.x0 + 23, bk.y0 + 4, w - 28, h - 8, 5); W.pois.church = { x: bk.x0 + 10, y: bk.y1 };
+      scatter('treeDead', bk.x0 + 23, bk.y0 + 4, w - 28, h - 8, 5); poi('church', bk.x0 + 10, bk.y1);
     } else if (bk.kind === 'school') {
       rectG(bk.x0, bk.y0, w, h, G.WALK); const b = mkBuilding(bk.x0 + 3, bk.y0 + 2, w - 6, 15, 'school', 2, r); dress(b, bk, SPEC.com, 2);
       rectG(bk.x0 + 3, bk.y0 + 19, w - 6, 9, G.PARK); scatter('carV', bk.x0 + 3, bk.y0 + 20, w - 8, 6, 4); scatter('truckH', bk.x0 + 3, bk.y0 + 20, w - 8, 6, 1, 0); scatter('bench', bk.x0, bk.y1, w, 1, 2);
     } else if (bk.kind === 'hospital') {
       rectG(bk.x0, bk.y0, w, h, G.WALK); const b = mkBuilding(bk.x0 + 2, bk.y0 + 1, w - 4, 22, 'hospital', 2, r); dress(b, bk, SPEC.com, 2);
-      scatter('truckH', bk.x0 + 2, bk.y0 + 24, w - 6, 4, 2, 0); scatter('hospbed', bk.x0 + 2, bk.y0 + 24, w - 4, 3, 3); scatter('jersey', bk.x0, bk.y1, w, 1, 5); scatter('tent', bk.x0 + 2, bk.y0 + 24, w - 6, 3, 2); W.pois.hospital = { x: cx, y: bk.y1 };
+      scatter('truckH', bk.x0 + 2, bk.y0 + 24, w - 6, 4, 2, 0); scatter('hospbed', bk.x0 + 2, bk.y0 + 24, w - 4, 3, 3); scatter('jersey', bk.x0, bk.y1, w, 1, 5); scatter('tent', bk.x0 + 2, bk.y0 + 24, w - 6, 3, 2); poi('hospital', cx, bk.y1);
     } else if (bk.kind === 'crash') {
       rectG(bk.x0, bk.y0, w, h, G.WALK); for (let k = 0; k < 14; k++) addDecal('ash', (bk.x0 + r.range(8, w - 12)) * T, (bk.y0 + r.range(6, h - 8)) * T, r.int(0, 1));
       addObj('heli', cx - 3, cy - 2, 0); scatter('milcrate', cx - 10, cy - 6, 20, 12, 5); scatter('supply', cx - 12, cy - 8, 24, 16, 2); scatter('burnbarrel', cx - 10, cy - 6, 20, 12, 2); scatter('sandbag', bk.x0 + 2, bk.y0 + 2, w - 4, h - 4, 8);
-      W.pois.crash = { x: cx, y: cy };
+      poi('crash', cx, cy);
     } else if (bk.kind === 'ind' || bk.kind === 'yard') {
       rectG(bk.x0, bk.y0, w, h, G.GRAVEL); fence(bk.x0, bk.y0, bk.x1, bk.y1, WK.FENCE, 0, [[cx, bk.y0, 2], [cx, bk.y1, 2], [bk.x0, cy, 2], [bk.x1, cy, 2]]);
       if (bk.kind === 'ind') {
@@ -1184,7 +1215,7 @@ function genWorld() {
       } else {
         rectG(bk.x0 + 1, bk.y0 + 1, w - 2, h - 2, G.CONC);
         for (let yy = bk.y0 + 5; yy + 4 < bk.y1; yy += 7) for (let xx = bk.x0 + 3; xx + 6 < bk.x1; xx += 7) if ((yy < cy - 6 || yy > cy + 3) && abs(xx + 3 - cx) > 4 && r.chance(.72) && clearArea(xx, yy, 6, 2)) addObj('container', xx, yy, r.int(0, 3));
-        scatter('truckV', bk.x0 + 3, cy - 4, w - 6, 8, 3); scatter('supply', bk.x0 + 3, bk.y0 + 3, w - 6, h - 6, 1); W.pois.yard = { x: cx, y: cy };
+        scatter('truckV', bk.x0 + 3, cy - 4, w - 6, 8, 3); scatter('supply', bk.x0 + 3, bk.y0 + 3, w - 6, h - 6, 1); poi('yard', cx, cy);
       }
       scatter('barrel', bk.x0 + 2, bk.y0 + 2, w - 4, h - 4, 10); scatter('bigcrate', bk.x0 + 2, bk.y0 + 2, w - 4, h - 4, 6); scatter('fuel', bk.x0 + 2, bk.y0 + 2, w - 4, h - 4, 4); scatter('tires', bk.x0 + 2, bk.y0 + 2, w - 4, h - 4, 4); scatter('lampOff', bk.x0 + 2, bk.y0 + 2, w - 4, h - 4, 3);
     } else if (bk.kind === 'slum' || bk.kind === 'gang') {
@@ -1195,13 +1226,13 @@ function genWorld() {
         rectG(x0 + 1, y0 + 1, x1 - x0 - 1, y1 - y0 - 1, G.GRAVEL);
         mkBuilding(x0 + 3, y0 + 3, 16, 11, 'den', 2, r, { doorKind: WK.DOOR }); mkBuilding(x1 - 18, y0 + 3, 15, 10, 'den', 2, r, { doorKind: WK.DOOR }); mkBuilding(cx - 9, y1 - 16, 18, 12, 'warehouse', 0, r, { doorKind: WK.DOOR_O });
         addObj('watchtower', cx - 5, y1 - 3, 0); addObj('watchtower', cx + 3, y1 - 3, 0); addObj('campfire', cx, cy, 0); scatter('sandbag', cx - 6, y1 + 1, 12, 2, 3); scatter('milcrate', x0 + 2, cy - 4, x1 - x0 - 4, 8, 5); scatter('barrel', x0 + 2, y0 + 2, x1 - x0 - 4, y1 - y0 - 4, 8); scatter('carD', x0 + 2, cy - 5, x1 - x0 - 6, 9, 2); scatter('burnbarrel', x0 + 2, y0 + 2, x1 - x0 - 4, y1 - y0 - 4, 3); scatter('supply', x0 + 4, cy - 3, x1 - x0 - 8, 6, 1);
-        W.humans.push({ kind: 'bandit', tier: 2, x0: x0 + 1, y0: y0 + 1, x1: x1 - 1, y1: y1 - 1, n: 11, name: 'Ironside Yard' }); W.pois.gang = { x: cx, y: y1 + 2 };
+        W.humans.push({ kind: 'bandit', tier: 2, x0: x0 + 1, y0: y0 + 1, x1: x1 - 1, y1: y1 - 1, n: 11, name: 'Ironside Yard' }); poi('gang', cx, y1 + 2);
       }
       for (let k = 0; k < 60; k++) { const bw = r.int(7, 10), bh = r.int(6, 8), x = bk.x0 + r.int(1, w - bw - 2), y = bk.y0 + r.int(1, h - bh - 2); if (clearArea(x - 1, y - 1, bw + 2, bh + 3)) dress(mkBuilding(x, y, bw, bh, 'shack', r.chance(.75) ? 2 : 0, r), bk, SPEC.res, 5); }
       scatter('tent', bk.x0 + 1, bk.y0 + 1, w - 4, h - 4, 8); scatter('burnbarrel', bk.x0, bk.y0, w, h, 5); scatter('barrel', bk.x0, bk.y0, w, h, 8); scatter('tires', bk.x0, bk.y0, w, h, 6); scatter('boxes', bk.x0, bk.y0, w, h, 8); scatter('carD', bk.x0, bk.y0, w - 3, h - 3, 3); scatter('treeDead', bk.x0, bk.y0, w, h, 6);
     }
   }
-  genSites(r, dir, { road, clearArea, path, scatter, fence, parkingLot });
+  genSites(r, dir, { road, clearArea, path, scatter, fence, parkingLot, extra, poi });
   genNature(r, dir, clearArea);
   genStreets(r, dir, roads, clearArea);
   for (let i = 0; i < NT; i++) { if (W.gnd[i] === G.WATER) W.ocol[i] |= 1; W.col[i] = WKCOL[W.wal[i]] | W.ocol[i]; }
@@ -1212,28 +1243,43 @@ function genWorld() {
 function genSites(r, dir, h) {
   const { road, clearArea, path, scatter, fence } = h;
   const wipe = (x, y, w, hh, g) => { for (let j = 0; j < hh; j++) for (let i = 0; i < w; i++) { const k = (y + j) * MW + x + i; W.nonat[k] = 1; if (!dir[k]) { W.gnd[k] = g; W.wal[k] = 0; } } };
-  // ---- the shelter: a walled yard with the bunker, traders and plots
+  // every hand-built place below was drawn at its old map position; `at` moves it to where it stands now
+  const at = (dx, dy) => ({
+    addObj: (n, x, y, v, e) => addObj(n, x + dx, y + dy, v, e), mkBuilding: (x, y, w, hh, t, sd, rr, o) => mkBuilding(x + dx, y + dy, w, hh, t, sd, rr, o),
+    rectG: (x, y, w, hh, g) => rectG(x + dx, y + dy, w, hh, g), setW: (x, y, k, m) => setW(x + dx, y + dy, k, m), wipe: (x, y, w, hh, g) => wipe(x + dx, y + dy, w, hh, g),
+    scatter: (n, x, y, w, hh, c, v) => scatter(n, x + dx, y + dy, w, hh, c, v), clearArea: (x, y, w, hh) => clearArea(x + dx, y + dy, w, hh),
+    fence: (x0, y0, x1, y1, k, m, gaps = []) => fence(x0 + dx, y0 + dy, x1 + dx, y1 + dy, k, m, gaps.map(q => [q[0] + dx, q[1] + dy, q[2]])),
+    isRoad: (x, y) => dir[(y + dy) * MW + x + dx], poi: (k, x, y) => h.poi(k, x + dx, y + dy),
+    humans: o => W.humans.push(Object.assign(o, { x0: o.x0 + dx, y0: o.y0 + dy, x1: o.x1 + dx, y1: o.y1 + dy }))
+  });
+  // ---- the shelter: one fenced yard in the middle of everything, with a gate straight onto the street on each side
   {
-    const x0 = 72, y0 = 334, x1 = 118, y1 = 375, S = W.shelter = { x0, y0, x1, y1, wall: [], gate: [], plots: [], traders: [], turrets: [], lights: [], spawn: { x: 95.5 * T, y: 345.5 * T } };
-    wipe(x0 - 2, y0 - 2, x1 - x0 + 5, y1 - y0 + 5, G.DIRT); rectG(x0 + 1, y0 + 1, x1 - x0 - 1, y1 - y0 - 1, G.DIRT);
-    for (let x = x0; x <= x1; x++) for (const y of [y0, y1]) { if (y === y1 && (x === 94 || x === 95)) { S.gate.push(y * MW + x); setW(x, y, WK.GATE, MAT.STEEL); } else { S.wall.push(y * MW + x); setW(x, y, WK.FENCE_W, MAT.SIDING); } }
-    for (let y = y0 + 1; y < y1; y++) for (const x of [x0, x1]) { S.wall.push(y * MW + x); setW(x, y, WK.FENCE_W, MAT.SIDING); }
-    rectG(93, y1 + 1, 4, HWY - y1 - 1, G.ROAD); rectG(93, 349, 4, y1 - 349, G.GRAVEL); rectG(77, 355, 34, 3, G.GRAVEL);
-    for (let y = y1 - 2; y <= HWY - 1; y++) for (let x = 92; x <= 97; x++) W.res[y * MW + x] = 1;
-    const b = S.bunker = mkBuilding(84, 337, 23, 12, 'bunker', 2, r, { rooms: [{ x: 85, y: 338, w: 21, h: 10, type: 'bunker' }], doorKind: WK.DOOR, noWin: 1, oneDoor: 1, empty: 1, mat: MAT.CONC, centerDoor: 1 });
+    const B = blockRect(CC, CR), dx = B.x0 + 1 - 72, dy = B.y0 + 1 - 334, x0 = 72 + dx, y0 = 334 + dy, x1 = 118 + dx, y1 = 375 + dy, gx = 94 + dx, gy = 355 + dy;
+    const { addObj, rectG, scatter } = at(dx, dy);
+    const S = W.shelter = { x0, y0, x1, y1, wall: [], gate: [], gates: [], plots: [], traders: [], turrets: [], lights: [], spawn: { x: (95.5 + dx) * T, y: (345.5 + dy) * T } };
+    wipe(x0 - 1, y0 - 1, x1 - x0 + 3, y1 - y0 + 3, G.DIRT);
+    const isGate = (x, y) => ((y === y0 || y === y1) && (x === gx || x === gx + 1)) || ((x === x0 || x === x1) && (y === gy || y === gy + 1));
+    const post = (x, y) => { if (isGate(x, y)) { S.gate.push(y * MW + x); setW(x, y, WK.GATE, MAT.STEEL); } else { S.wall.push(y * MW + x); setW(x, y, WK.FENCE_W, MAT.SIDING); } };
+    for (let x = x0; x <= x1; x++) for (const y of [y0, y1]) post(x, y);
+    for (let y = y0 + 1; y < y1; y++) for (const x of [x0, x1]) post(x, y);
+    S.gates = [[gx, y1, 1, 0], [gx, y0, 1, 0], [x0, gy, 0, 1], [x1, gy, 0, 1]].map(([x, y, ax, ay]) => ({ tiles: [y * MW + x, (y + ay) * MW + x + ax], x: (x + .5 + ax * .5) * T, y: (y + .5 + ay * .5) * T, open: false }));
+    // gravel lanes inside from the bunker door to all four gates, and a strip of road outside each one
+    rectG(93, 349, 4, 26, G.GRAVEL); rectG(73, 355, 45, 3, G.GRAVEL); rectG(83, 335, 25, 2, G.GRAVEL); rectG(82, 335, 2, 21, G.GRAVEL); rectG(107, 335, 1, 21, G.GRAVEL);
+    for (const [ax, ay, w, hh] of [[93, 376, 4, 2], [93, 332, 4, 2], [70, 354, 2, 4], [119, 354, 2, 4]]) { rectG(ax, ay, w, hh, G.ROAD); for (let j = -1; j <= hh; j++) for (let i = -1; i <= w; i++) W.res[(ay + dy + j) * MW + ax + dx + i] = 1; }
+    const b = S.bunker = mkBuilding(84 + dx, 337 + dy, 23, 12, 'bunker', 2, r, { rooms: [{ x: 85 + dx, y: 338 + dy, w: 21, h: 10, type: 'bunker' }], doorKind: WK.DOOR, noWin: 1, oneDoor: 1, empty: 1, mat: MAT.CONC, centerDoor: 1 });
     rectG(85, 338, 21, 10, G.CONC); b.safe = true; S.door = b.front;
     addObj('sBed', 86, 338, 0); addObj('stash', 89, 338, 0); addObj('upbench', 92, 338, 0); addObj('radio', 96, 338, 0); addObj('locker', 99, 338, 1); addObj('shelf', 102, 338, 3);
     addObj('table', 87, 344, 2); addObj('chair', 90, 344, 0); addObj('crate', 104, 345, 0); addObj('boxes', 105, 344, 0); addObj('barrel', 104, 343, 1);
-    addDecal('rug', 93 * T, 342 * T, 2); W.lights.push({ x: 95.5 * T, y: 342 * T, r: 150, c: '255,214,160', a: .75 });
-    path(S.door.ox, S.door.oy, S.door.ox, 355, G.GRAVEL);
+    addDecal('rug', (93 + dx) * T, (342 + dy) * T, 2); W.lights.push({ x: (95.5 + dx) * T, y: (342 + dy) * T, r: 150, c: '255,214,160', a: .75 });
+    path(S.door.ox, S.door.oy, S.door.ox, 355 + dy, G.GRAVEL);
     S.board = addObj('board', 98, 350, 0); addObj('campfire', 95, 361, 0); addObj('bench', 92, 363, 0); addObj('bench', 97, 363, 0); addObj('flag', 101, 349, 0);
     const kinds = ['general', 'medic', 'gunsmith', 'locksmith'];
-    [[74, 338], [79, 338], [74, 345], [79, 345]].forEach(([sx, sy], i) => { const o = addObj('stall', sx, sy, i, { trader: kinds[i] }); S.traders.push({ kind: kinds[i], o, x: (sx + 3.5) * T, y: (sy + 1.6) * T, stand: [sx + 3, sy + 1] }); W.res[(sy + 1) * MW + sx + 3] = 1; W.res[(sy + 2) * MW + sx + 1] = 1; });
-    ['garden', 'water', 'scrap', 'generator', 'workshop'].forEach((k, i) => { const px = [108, 113, 108, 113, 108][i], py = [359, 359, 365, 365, 371 - 1][i]; const o = addObj('plot_empty', px, py - (i === 4 ? 0 : 0), 0, { plot: k, slot: i }); S.plots.push({ kind: k, o }); });
-    for (const [tx, ty] of [[91, 372], [98, 372], [75, 372], [115, 337]]) S.turrets.push({ tx, ty, o: null });
-    for (const [tx, ty] of [[92, 373], [97, 373]]) S.lights.push({ tx, ty, o: null });
-    addObj('watertank', 108, 338, 0); scatter('barrel', 111, 338, 6, 3, 3); scatter('crate', 108, 342, 9, 3, 3); addObj('pole', 83, 336, 0);
-    addObj('sign', 98, 377, 0); W.pois.shelter = { x: 95, y: 356 };
+    [[74, 338], [78, 338], [74, 345], [78, 345]].forEach(([sx, sy], i) => { const o = addObj('stall', sx, sy, i, { trader: kinds[i] }); S.traders.push({ kind: kinds[i], o, x: (sx + dx + 3.5) * T, y: (sy + dy + 1.6) * T, stand: [sx + dx + 3, sy + dy + 1] }); W.res[(sy + dy + 1) * MW + sx + dx + 3] = 1; W.res[(sy + dy + 2) * MW + sx + dx + 1] = 1; });
+    ['garden', 'water', 'scrap', 'generator', 'workshop'].forEach((k, i) => { const px = [108, 113, 108, 113, 108][i], py = [359, 359, 365, 365, 370][i]; const o = addObj('plot_empty', px, py, 0, { plot: k, slot: i }); S.plots.push({ kind: k, o }); });
+    for (const [tx, ty] of [[98, 372], [98, 336], [74, 353], [116, 353]]) S.turrets.push({ tx: tx + dx, ty: ty + dy, o: null });
+    for (const [tx, ty] of [[92, 373], [97, 373]]) S.lights.push({ tx: tx + dx, ty: ty + dy, o: null });
+    addObj('watertank', 109, 338, 0); scatter('barrel', 112, 338, 5, 3, 3); scatter('crate', 109, 342, 8, 3, 3); addObj('pole', 73, 352, 0);
+    addObj('sign', 99, 376, 0); W.pois.shelter = { x: 95 + dx, y: 356 + dy };
   }
   // ---- farms north of town
   const farm = (x, y, w, hh, flip) => {
@@ -1243,49 +1289,55 @@ function genSites(r, dir, h) {
     const fw = w - 4, fh = hh - 20; rectG(x + 2, y + 1, fw, fh, G.FIELD); rectG(x + 2 + (fw >> 1), y + 1, fw >> 1, fh, G.CROP); fence(x, y, x + w - 1, y + hh - 1, WK.FENCE_W, 0, [[x + (w >> 1), y + hh - 1, 3], [x, y + hh - 8, 1], [x + w - 1, y + hh - 8, 1]]);
     scatter('hay', x + 2, y + fh + 2, w - 6, 3, 3); scatter('truckH', x + 6, y + hh - 5, w - 12, 3, 1); scatter('barrel', x + 2, y + hh - 6, w - 4, 4, 3); scatter('treeGold', x + 1, y + fh + 1, w - 2, 4, 2);
   };
-  farm(134, 98, 56, 48, 0); farm(236, 96, 60, 50, 1); farm(332, 100, 46, 46, 0); farm(132, 160, 60, 46, 1); farm(232, 162, 58, 44, 0); farm(330, 160, 40, 44, 1); farm(20, 96, 34, 44, 0);
+  for (const bk of h.extra.farms) farm(bk.x0, bk.y0, bk.x1 - bk.x0 + 1, bk.y1 - bk.y0 + 1, (bk.i + bk.j) & 1);
   // ---- trailer park
-  { const x0 = 66, y0 = 166; rectG(x0, y0 + 14, 46, 3, G.GRAVEL); for (let i = 0; i < 5; i++) { for (const yy of [y0 + 4, y0 + 19]) if (clearArea(x0 + i * 9, yy, 8, 7)) { const b = mkBuilding(x0 + i * 9, yy, r.int(7, 8), 7, 'shack', yy === y0 + 4 ? 2 : 0, r, { mat: r.chance(.5) ? MAT.SIDING : MAT.CORR }); if (b.front) path(b.front.ox, b.front.oy, b.front.ox, y0 + 15, G.GRAVEL); } } scatter('carV', x0, y0 + 12, 44, 6, 3); scatter('barrel', x0, y0, 46, 30, 5); scatter('burnbarrel', x0, y0 + 13, 44, 4, 2); scatter('tires', x0, y0, 46, 30, 4); W.pois.trailers = { x: x0 + 22, y: y0 + 15 }; }
+  for (const bk of h.extra.trailers) { const { rectG, clearArea, mkBuilding, scatter, poi } = at(bk.x0 + 1 - 66, bk.y0 + 1 - 166), x0 = 66, y0 = 166; rectG(x0, y0 + 14, 46, 3, G.GRAVEL); for (let i = 0; i < 5; i++) { for (const yy of [y0 + 4, y0 + 19]) if (clearArea(x0 + i * 9, yy, 8, 7)) { const b = mkBuilding(x0 + i * 9, yy, r.int(7, 8), 7, 'shack', yy === y0 + 4 ? 2 : 0, r, { mat: r.chance(.5) ? MAT.SIDING : MAT.CORR }); if (b.front) path(b.front.ox, b.front.oy, b.front.ox, bk.y0 + 16, G.GRAVEL); } } scatter('carV', x0, y0 + 12, 44, 6, 3); scatter('barrel', x0, y0, 46, 30, 5); scatter('burnbarrel', x0, y0 + 13, 44, 4, 2); scatter('tires', x0, y0, 46, 30, 4); poi('trailers', x0 + 22, y0 + 15); }
   // ---- cabins and camps in the southern woods
-  for (let k = 0, n = 0; k < 400 && n < 11; k++) { const x = r.int(24, 372), y = r.int(540, 730), w = r.int(8, 11), hh = r.int(7, 9); if (clearArea(x - 2, y - 2, w + 4, hh + 6)) { wipe(x - 2, y - 2, w + 4, hh + 6, G.DIRT); const b = mkBuilding(x, y, w, hh, 'cabin', 2, r); scatter('crate', x - 2, y + hh, w + 4, 3, 2); scatter('barrel', x - 2, y, 2, hh, 1); if (r.chance(.5)) scatter('campfire', x, y + hh + 2, w, 2, 1); n++; } }
-  for (let k = 0, n = 0; k < 300 && n < 6; k++) { const x = r.int(24, 372), y = r.int(540, 730); if (clearArea(x, y, 12, 10)) { wipe(x, y, 12, 10, G.DIRT); addObj('campfire', x + 6, y + 5, 0); scatter('tent', x, y, 12, 10, 3); scatter('duffel', x + 2, y + 2, 8, 6, 2); scatter('crate', x, y, 12, 10, 2); n++; } }
+  const woods = (x, y) => W.gnd[y * MW + x] === G.FOREST && W.gnd[(y + 8) * MW + x + 10] === G.FOREST;
+  for (let k = 0, n = 0; k < 4000 && n < 44; k++) { const x = r.int(48, MW - 60), y = r.int(48, MH - 60), w = r.int(8, 11), hh = r.int(7, 9); if (woods(x, y) && clearArea(x - 2, y - 2, w + 4, hh + 6)) { wipe(x - 2, y - 2, w + 4, hh + 6, G.DIRT); const b = mkBuilding(x, y, w, hh, 'cabin', 2, r); scatter('crate', x - 2, y + hh, w + 4, 3, 2); scatter('barrel', x - 2, y, 2, hh, 1); if (r.chance(.5)) scatter('campfire', x, y + hh + 2, w, 2, 1); n++; } }
+  for (let k = 0, n = 0; k < 3000 && n < 26; k++) { const x = r.int(48, MW - 60), y = r.int(48, MH - 60); if (woods(x, y) && clearArea(x, y, 12, 10)) { wipe(x, y, 12, 10, G.DIRT); addObj('campfire', x + 6, y + 5, 0); scatter('tent', x, y, 12, 10, 3); scatter('duffel', x + 2, y + 2, 8, 6, 2); scatter('crate', x, y, 12, 10, 2); n++; } }
   // ---- Hollow Camp: scavengers in the woods (tier 1 human base)
   {
+    const B = blockRect(12, 26), { wipe, setW, mkBuilding, addObj, scatter, humans, poi } = at(B.x0 + 4 - 146, B.y0 + 2 - 668);
     const x0 = 146, y0 = 668, x1 = 186, y1 = 704; wipe(x0 - 1, y0 - 1, x1 - x0 + 3, y1 - y0 + 3, G.DIRT);
     for (let x = x0; x <= x1; x++) for (const y of [y0, y1]) if (!(y === y0 && x >= 159 && x <= 163)) setW(x, y, WK.FENCE_W, 0); for (let y = y0; y <= y1; y++) for (const x of [x0, x1]) setW(x, y, WK.FENCE_W, 0);
     mkBuilding(x0 + 3, y0 + 14, 14, 10, 'den', 2, r, { doorKind: WK.DOOR }); mkBuilding(x1 - 16, y0 + 12, 13, 9, 'den', 2, r, { doorKind: WK.DOOR_O });
     addObj('campfire', 166, 695, 0); addObj('watchtower', 155, y0 + 2, 0); addObj('watchtower', 165, y0 + 2, 0);
     scatter('tent', x0 + 2, y0 + 26, x1 - x0 - 6, 8, 4); scatter('crate', x0 + 2, y0 + 2, x1 - x0 - 4, y1 - y0 - 4, 6); scatter('barrel', x0 + 2, y0 + 2, x1 - x0 - 4, y1 - y0 - 4, 5); scatter('sandbag', 156, y0 + 6, 10, 2, 2); scatter('supply', x0 + 6, y0 + 26, 20, 6, 1); scatter('burnbarrel', x0 + 2, y0 + 2, x1 - x0 - 4, 10, 2);
-    W.humans.push({ kind: 'bandit', tier: 1, x0: x0 + 1, y0: y0 + 1, x1: x1 - 1, y1: y1 - 1, n: 6, name: 'Hollow Camp' }); W.pois.camp = { x: 161, y: y0 - 3 };
+    humans({ kind: 'bandit', tier: 1, x0: x0 + 1, y0: y0 + 1, x1: x1 - 1, y1: y1 - 1, n: 6, name: 'Hollow Camp' }); poi('camp', 161, y0 - 3);
   }
   // ---- freight depot and water works on the edges of the city
   {
+    const B = blockRect(5, 12), B1 = blockRect(6, 13); { const { wipe, fence, mkBuilding, clearArea, addObj, scatter, poi } = at(B.x0 + 2 - 596, B1.y1 - 145);
     wipe(596, 62, 100, 84, G.GRAVEL); fence(596, 62, 695, 145, WK.FENCE, 0, [[643, 145, 3], [596, 100, 2], [695, 100, 2]]);
     mkBuilding(602, 68, 34, 24, 'warehouse', 2, r); mkBuilding(652, 68, 36, 22, 'warehouse', 2, r); mkBuilding(604, 112, 26, 18, 'factory', 0, r);
     for (let yy = 100; yy < 138; yy += 6) for (let xx = 650; xx + 6 < 692; xx += 7) if (r.chance(.7) && clearArea(xx, yy, 6, 2)) addObj('container', xx, yy, r.int(0, 3));
-    scatter('truckV', 600, 94, 90, 16, 4); scatter('bigcrate', 600, 64, 92, 80, 8); scatter('fuel', 600, 64, 92, 80, 5); scatter('barrel', 600, 64, 92, 80, 10); W.pois.depot = { x: 643, y: 147 };
+    scatter('truckV', 600, 94, 90, 16, 4); scatter('bigcrate', 600, 64, 92, 80, 8); scatter('fuel', 600, 64, 92, 80, 5); scatter('barrel', 600, 64, 92, 80, 10); poi('depot', 643, 147); }
+    const C = blockRect(22, 25); const { wipe, fence, mkBuilding, clearArea, addObj, scatter, poi } = at(C.x0 + 6 - 600, C.y0 - 636);
     wipe(600, 636, 92, 80, G.CONC); fence(600, 636, 691, 715, WK.FENCE, 0, [[643, 636, 3]]);
     mkBuilding(606, 642, 30, 22, 'factory', 2, r); mkBuilding(654, 644, 30, 18, 'warehouse', 2, r);
     for (let i = 0; i < 6; i++) { const tx = 608 + (i % 3) * 5, ty = 682 + floor(i / 3) * 8; if (clearArea(tx, ty, 2, 2)) addObj('watertank', tx, ty, 0); }
-    scatter('truckH', 650, 670, 36, 40, 3); scatter('barrel', 602, 638, 88, 76, 12); scatter('machine', 640, 680, 46, 30, 3); W.pois.works = { x: 643, y: 632 };
+    scatter('truckH', 650, 670, 36, 40, 3); scatter('barrel', 602, 638, 88, 76, 12); scatter('machine', 640, 680, 46, 30, 3); poi('works', 643, 632);
   }
   // ---- Fort Kessler: army holdouts (tier 3 human base)
   {
+    const { wipe, rectG, setW, mkBuilding, addObj, clearArea, scatter, isRoad, humans, poi } = at(-114, 49);
     const x0 = 852, y0 = 34, x1 = 1104, y1 = 140; wipe(x0, y0, x1 - x0 + 1, y1 - y0 + 1, G.GRAVEL); rectG(x0 + 2, y0 + 2, x1 - x0 - 3, y1 - y0 - 3, G.CONC);
-    for (let x = x0; x <= x1; x++) for (const y of [y0, y1]) if (!dir[y * MW + x]) setW(x, y, WK.WALL, MAT.CONC); for (let y = y0; y <= y1; y++) for (const x of [x0, x1]) setW(x, y, WK.WALL, MAT.CONC);
+    for (let x = x0; x <= x1; x++) for (const y of [y0, y1]) if (!isRoad(x, y)) setW(x, y, WK.WALL, MAT.CONC); for (let y = y0; y <= y1; y++) for (const x of [x0, x1]) setW(x, y, WK.WALL, MAT.CONC);
     for (const [bx, by, bw, bh, t, sd] of [[862, 44, 30, 14, 'barracks', 2], [900, 44, 30, 14, 'barracks', 2], [862, 70, 30, 14, 'barracks', 2], [962, 42, 34, 20, 'command', 2], [1006, 42, 26, 18, 'armory', 2], [1042, 44, 50, 26, 'hangar', 2], [1044, 100, 44, 26, 'hangar', 0], [900, 72, 24, 14, 'garage', 2]]) { const b = mkBuilding(bx, by, bw, bh, t, sd, r, { doorKind: WK.DOOR }); b.base = 'soldier'; }
     rectG(975, 96, 22, 22, G.PARK); addObj('heli', 983, 104, 0);
     for (const [tx, ty] of [[x0 + 2, y0 + 2], [x1 - 4, y0 + 2], [x0 + 2, y1 - 4], [x1 - 4, y1 - 4], [938, y1 - 4], [952, y1 - 4]]) if (clearArea(tx, ty, 2, 2)) addObj('watchtower', tx, ty, 0);
     scatter('sandbag', 934, 128, 26, 8, 6); scatter('jersey', 936, 143, 20, 3, 4); scatter('truckH', 860, 96, 100, 30, 6, 2); scatter('milcrate', x0 + 4, y0 + 4, x1 - x0 - 8, y1 - y0 - 8, 16); scatter('fuel', x0 + 4, y0 + 4, x1 - x0 - 8, y1 - y0 - 8, 8); scatter('floodlight', x0 + 4, y0 + 4, x1 - x0 - 8, y1 - y0 - 8, 8); scatter('supply', 960, 70, 80, 24, 3); scatter('barrel', x0 + 4, y0 + 4, x1 - x0 - 8, y1 - y0 - 8, 12);
-    W.humans.push({ kind: 'soldier', tier: 3, x0: x0 + 1, y0: y0 + 1, x1: x1 - 1, y1: y1 - 1, n: 18, name: 'Fort Kessler' }); W.pois.base = { x: 946, y: 146 };
+    humans({ kind: 'soldier', tier: 3, x0: x0 + 1, y0: y0 + 1, x1: x1 - 1, y1: y1 - 1, n: 18, name: 'Fort Kessler' }); poi('base', 946, 146);
   }
   // ---- Meridian Labs, sealed and overrun
   {
+    const L = blockRect(13, 36), ldy = L.y0 - 650, { wipe, setW, mkBuilding, scatter, isRoad, poi } = at(L.x0 + 19 - 940, ldy);
     const x0 = 940, y0 = 650, x1 = 1062, y1 = 716; wipe(x0, y0, x1 - x0 + 1, y1 - y0 + 1, G.CONC);
-    for (let x = x0; x <= x1; x++) for (const y of [y0, y1]) if (!dir[y * MW + x] && !(y === y0 && abs(x - 1003) < 3)) setW(x, y, WK.WALL, MAT.CONC); for (let y = y0; y <= y1; y++) for (const x of [x0, x1]) setW(x, y, WK.WALL, MAT.CONC);
-    const b = mkBuilding(964, 664, 76, 40, 'lab', 0, r, { doorKind: WK.DOOR, lock: 2 }); if (b.front) { b.front.lock = 2; b.front.hp = 600; path(b.front.ox, b.front.oy, b.front.ox, y0 + 1, G.PAD); }
+    for (let x = x0; x <= x1; x++) for (const y of [y0, y1]) if (!isRoad(x, y) && !(y === y0 && abs(x - 1003) < 3)) setW(x, y, WK.WALL, MAT.CONC); for (let y = y0; y <= y1; y++) for (const x of [x0, x1]) setW(x, y, WK.WALL, MAT.CONC);
+    const b = mkBuilding(964, 664, 76, 40, 'lab', 0, r, { doorKind: WK.DOOR, lock: 2 }); if (b.front) { b.front.lock = 2; b.front.hp = 600; path(b.front.ox, b.front.oy, b.front.ox, y0 + 1 + ldy, G.PAD); }
     scatter('truckH', x0 + 3, y0 + 3, x1 - x0 - 8, 9, 3, 2); scatter('jersey', 992, y0 + 2, 24, 4, 4); scatter('floodlight', x0 + 3, y0 + 3, x1 - x0 - 6, y1 - y0 - 6, 6); scatter('milcrate', x0 + 3, y0 + 3, x1 - x0 - 6, y1 - y0 - 6, 6); scatter('hospbed', x0 + 3, y0 + 3, 18, 40, 3); scatter('tent', x0 + 3, y0 + 3, 20, 50, 3);
-    W.pois.lab = { x: 1003, y: y0 - 2 };
+    poi('lab', 1003, y0 - 2);
   }
 }
 function genNature(r, dir, clearArea) {
@@ -1332,9 +1384,9 @@ function genStreets(r, dir, roads, clearArea) {
       }
     }
   }
-  // road blocks at the river bridges and quarantine gates: staggered, always leaving a way through
+  // road blocks at the river bridges: staggered, always leaving a way through
   const block = (x, y, w, heavy) => { for (let k = 0; k < 3; k++) { const bx = x + k * 4, by = y + (k & 1 ? w - 3 : 0); for (let j = 0; j < 3; j++) if (free(bx, by + j, 2, 1) && (j < 2 || heavy)) addObj(j === 1 && heavy ? 'sandbag' : 'jersey', bx, by + j, 0); } };
-  for (const ry of [HWY, 150, 620]) { const w = ry === HWY ? HWY_W : 5; block(riverX(ry) - 16, ry, w, false); block(QWALL - 18, ry, w, true); block(QWALL + 6, ry, w, true); for (const sx of [QWALL - 4, QWALL + 3]) for (const sy of [ry - 2, ry + w + 1]) if (clearArea(sx, sy, 1, 1)) addObj('floodlight', sx, sy, 0); addObj('sign', QWALL - 8, ry - 2, 1); }
+  for (const rd of roads) if (rd.horiz && rd.x0 < riverX(rd.y0) - 20 && rd.x1 > riverX(rd.y0) + 20) { const ry = rd.y0; block(riverX(ry) - 16, ry, 5, zoneAt(riverX(ry), ry) > 2); if (clearArea(riverX(ry) - 6, ry - 2, 1, 1)) addObj('sign', riverX(ry) - 6, ry - 2, 1); }
 }
 
 // ===================================================================== renderer: cached ground chunks, lifted walls, roofs, y-sorted sprites, light
@@ -1948,7 +2000,7 @@ function newGame() {
     inv: [mkI('beans', 2), mkI('water', 2), mkI('bandage', 2)], eq: { melee: mkW('knife', 0), pistol: mkW('pistol', 0), smg: null, shotgun: null, rifle: null, sniper: null, armor: 0, pack: 0, thr: 'decoy' }, cur: 'pistol',
     cash: 40, bank: 0, stash: [mkI('decoy', 2)],
     sh: { lvl: 1, plots: {}, turrets: [0, 0, 0, 0], broken: [], heat: 0, lastAttack: 0, stockDay: 0, stock: {} },
-    dead: false, chase: 0, looted: {}, unlocked: [], quests: { offers: [], active: [], done: 0, seq: 1, day: 0 }, stats: { kills: 0, deaths: 0, cash: 0, looted: 0, quests: 0, far: 0, best: 0 }, flags: {}
+    map: 2, dead: false, chase: 0, looted: {}, unlocked: [], quests: { offers: [], active: [], done: 0, seq: 1, day: 0 }, stats: { kills: 0, deaths: 0, cash: 0, looted: 0, quests: 0, far: 0, best: 0 }, flags: {}
   };
   return GS;
 }
@@ -1966,6 +2018,8 @@ function loadGame() {
     const base = newGame();
     // merge onto a fresh game so saves from older builds keep working
     for (const k in o) if (k in base) { if (o[k] && typeof o[k] === 'object' && !Array.isArray(o[k]) && base[k] && typeof base[k] === 'object') Object.assign(base[k], o[k]); else base[k] = o[k]; }
+    // a save from the old, smaller map keeps the shelter, bank, stash and gear, but everything tied to a place starts over
+    if (o.map !== 2) { GS.map = 2; GS.p.x = W.shelter.spawn.x; GS.p.y = W.shelter.spawn.y; GS.looted = {}; GS.unlocked = []; GS.chase = 0; GS.sh.broken = []; GS.quests.active = []; GS.quests.offers = []; GS.quests.day = 0; GS.stats.far = 0; }
     const okIt = it => it && ((it.k === 'w' && WEAP[it.id]) || (it.k === 'i' && ITEMS[it.id] && it.n > 0));
     GS.inv = (GS.inv || []).filter(okIt); GS.stash = (GS.stash || []).filter(okIt); for (const c of CLS) if (GS.eq[c] && !(GS.eq[c].k === 'w' && WEAP[GS.eq[c].id] && WEAP[GS.eq[c].id].cls === c)) GS.eq[c] = null;
     if (!CLS.includes(GS.cur)) GS.cur = 'melee';
@@ -2131,7 +2185,7 @@ function applyShelter() {
   for (let n = 0; n < S.turrets.length; n++) { const t = S.turrets[n]; if (GS.sh.turrets[n] && !t.o) t.o = addObj('turret', t.tx, t.ty, 0), recol(t.ty * MW + t.tx), t.cd = 0, t.ang = PI / 2; else if (!GS.sh.turrets[n] && t.o) { removeObj(t.o); t.o = null; recol(t.ty * MW + t.tx); } }
   const gen = GS.sh.plots.generator; for (const l of S.lights) { if (gen && !l.o) l.o = addObj('floodlight', l.tx, l.ty, 0), recol(l.ty * MW + l.tx); else if (!gen && l.o) { removeObj(l.o); l.o = null; recol(l.ty * MW + l.tx); } }
   for (const p of S.plots) { const st = GS.sh.plots[p.kind], want = st ? 'plot_' + p.kind : 'plot_empty'; if (p.o.d.name !== want) { const tx = p.o.tx, ty = p.o.ty, slot = p.o.slot; removeObj(p.o); p.o = addObj(want, tx, ty, 0, { plot: p.kind, slot }); for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) recol((ty + j) * MW + tx + i); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) RN.gc.delete((floor(ty / CT) + j) * CW + floor(tx / CT) + i); } }
-  S.gateOpen = false; for (const i of S.gate) { const k = broken.has(i) ? 0 : WK.GATE; if (W.wal[i] !== k) { W.wal[i] = k; recol(i); dirtyTile(i % MW, floor(i / MW)); } }
+  S.gateOpen = false; for (const q of S.gates) q.open = false; for (const i of S.gate) { const k = broken.has(i) ? 0 : WK.GATE; if (W.wal[i] !== k) { W.wal[i] = k; recol(i); dirtyTile(i % MW, floor(i / MW)); } }
   SWALL.clear(); FLOWDIRTY = true;
 }
 function hitShelterWall(i, dmg) {
@@ -2139,7 +2193,7 @@ function hitShelterWall(i, dmg) {
   if (hp <= 0) { GS.sh.broken.push(i); SWALL.delete(i); const tx = i % MW, ty = floor(i / MW); setWall(tx, ty, 0); sfx('doorBreak', tx * T + 8, ty * T + 8); burst(tx * T + 8, ty * T + 4, 10, '#7a6d5a', 70); toast('The shelter wall is breached!', 'bad'); return true; }
   return false;
 }
-function gateSet(open) { const S = W.shelter, k = open ? WK.GATE_O : WK.GATE; if (S.gateOpen === open) return; S.gateOpen = open; for (const i of S.gate) { if (GS.sh.broken.includes(i)) continue; W.wal[i] = k; recol(i); dirtyTile(i % MW, floor(i / MW)); } FLOWDIRTY = true; sfx(open ? 'door' : 'doorShut', (S.gate[0] % MW) * T + 16, floor(S.gate[0] / MW) * T + 8); }
+function gateSet(open, g) { const S = W.shelter; for (const q of g ? [g] : S.gates) { if (q.open === open) continue; q.open = open; for (const i of q.tiles) { if (GS.sh.broken.includes(i)) continue; W.wal[i] = open ? WK.GATE_O : WK.GATE; recol(i); dirtyTile(i % MW, floor(i / MW)); } FLOWDIRTY = true; sfx(open ? 'door' : 'doorShut', q.x, q.y); } S.gateOpen = S.gates.some(q => q.open); }
 
 // ---- noise: the heart of the game. Everything loud calls this.
 function noise(x, y, r, o) {
@@ -2588,6 +2642,7 @@ function respawn() {
   Object.assign(GS.p, { hp: 100, sta: 100, hun: 70, thi: 70, inf: 0 }); PL.x = W.shelter.spawn.x; PL.y = W.shelter.spawn.y; PL.act = null; PL.reloadT = 0; PL.flash = false; PL.sneak = false;
   if (GS.clock > 7.5) GS.day++; GS.clock = 7.5; newDay(true);
   clearWorldEnts(); CORPSES.length = 0;
+  for (const k in GS.looted) delete GS.looted[k];   // a new life finds the world restocked, so no two runs go the same way
   const anyW = GS.stash.some(it => it.k === 'w'); if (!anyW) { GS.eq.melee = mkW('knife', 0); GS.eq.pistol = mkW('pistol', 0); GS.eq.melee.np = GS.eq.pistol.np = 1; GS.cur = 'pistol'; GS.inv.push(mkI('bandage', 1), mkI('water', 1), mkI('beans', 1)); toast('Ortega left you a knife and a pistol. "Last time."', 'good'); }
   GS.dead = false; gateSet(false); CAM.x = PL.x; CAM.y = PL.y; FLOWDIRTY = true; saveGame(); cloudPush(true); bus.emit('loadout');
 }
@@ -2658,7 +2713,7 @@ function doThrow() {
 // ---- looting and interaction
 const LOOTLEFT = new Map();
 const lootKey = o => o.ty * MW + o.tx;
-const isLooted = o => { const d = GS.looted[lootKey(o)]; return d !== undefined && GS.day - d < (o.lock ? 5 : 3); };
+const isLooted = o => { const d = GS.looted[lootKey(o)]; return d !== undefined && GS.day - d < (o.lock ? 4 : 2); };
 const CONTN = { sofa: 'sofa', bed: 'bed', kitchen: 'kitchen', fridge: 'fridge', dresser: 'drawers', shelf: 'shelves', desk: 'desk', register: 'register', vending: 'vending machine', crate: 'crate', milcrate: 'army crate', locker: 'locker', gunrack: 'gun rack', medcab: 'medicine cabinet', safe: 'safe', toolbox: 'toolbox', duffel: 'bag', trash: 'trash', mail: 'mailbox', car: 'car', supply: 'supply drop' };
 const USEN = { bed: 'Sleep', stash: 'Open stash', board: 'Job board', radio: 'Radio', bench: 'Shelter upgrades' };
 function findTarget() {
@@ -2775,7 +2830,7 @@ function updatePlayer(dt) {
   // where am I
   const bid = W.bld[ti]; PL.inB = bid; const S = W.shelter, wasSafe = PL.safe; PL.safe = bid === S.bunker.id; PL.atShelter = inShelter(PL.x, PL.y);
   if (PL.safe && !wasSafe) { if (GS.cash > 0) { GS.bank += GS.cash; toast('Banked ' + money(GS.cash), 'good'); sfx('cash'); GS.cash = 0; } bus.emit('home'); saveGame(); }
-  GATET -= dt; if (GATET <= 0) { GATET = .2; const gi = S.gate[0], gx = (gi % MW + 1) * T, gy = floor(gi / MW) * T + 8, d = hypot(PL.x - gx, PL.y - gy); if (d < 44) gateSet(true); else if (d > 60 && S.gateOpen && !ZS.some(z => abs(z.x - gx) < 20 && abs(z.y - gy) < 14)) gateSet(false); }
+  GATET -= dt; if (GATET <= 0) { GATET = .2; for (const q of S.gates) { const d = hypot(PL.x - q.x, PL.y - q.y); if (d < 44) gateSet(true, q); else if (d > 60 && q.open && !ZS.some(z => abs(z.x - q.x) < 22 && abs(z.y - q.y) < 22)) gateSet(false, q); } }
   const far = hypot(PL.x - S.spawn.x, PL.y - S.spawn.y) / T; if (far > GS.stats.far) GS.stats.far = round(far);
   // body
   const dry = PL.sprint ? 1.7 : 1; p.hun = max(0, p.hun - .082 * dt); p.thi = max(0, p.thi - .105 * dt * dry);
@@ -3064,7 +3119,7 @@ UI.questTick = function (q) { UI.pickup(q.title + '  ' + floor(q.prog) + '/' + q
 // ---- the HUD
 const barW = (el, v) => { const w = clamp(v, 0, 100).toFixed(0) + '%'; if (el._w !== w) { el._w = w; el.firstElementChild.style.width = w; } };
 const setT = (el, s) => { if (el._t !== s) { el._t = s; el.innerHTML = s; } };
-const ZONEN = [null, 'Ashford County', 'Harlow City', 'Quarantine Zone'];
+const ZONEN = [null, 'Ashford', 'Harlow Belt', 'The Dead Ring'];
 UI.hud = function (dt) {
   const E = UI.$, p = GS.p;
   // every frame: prompt, action bar, hurt flash
@@ -3216,11 +3271,11 @@ const PANELS = {
   sleep() { const night = canSleep(); return `<div class="win nar">${head('BED')}<div class="body"><p>${night ? 'Sleep until morning? You wake rested and healed, but hungry and thirsty. The game is saved.' : 'You are not tired yet. Come back after dark, from 19:00 on. It is ' + clockStr() + ' now.'}</p><p class="dim">The dead do not always let you sleep through the night.</p><div class="btns"><button class="btn pri" data-act="sleep" ${night ? '' : 'disabled'}>Sleep</button><button class="btn" data-act="close">Not yet</button></div></div></div>`; },
   map() {
     let lab = ''; const pc = (x, y) => `left:${(x / MW * 100).toFixed(2)}%;top:${(y / MH * 100).toFixed(2)}%`;
-    lab += `<span class="z" style="${pc(205, 60)}">ASHFORD</span><span class="z" style="${pc(610, 30)}">HARLOW</span><span class="z" style="${pc(980, 390)}">QUARANTINE</span>`;
+    lab += `<span class="z" style="${pc(864, 600)}">ASHFORD</span><span class="z" style="${pc(864, 340)}">HARLOW BELT</span><span class="z" style="${pc(864, 100)}">THE DEAD RING</span>`;
     for (const k in W.pois) if (POIN[k]) lab += `<span style="${pc(W.pois[k].x, W.pois[k].y)}">${k === 'shelter' ? '⌂ HOME' : '· ' + esc(POIN[k].replace(/^the /, ''))}</span>`;
     for (const q of GS.quests.active) if (q.mark && !questDone(q)) lab += `<span class="q" style="${pc(q.mark.x, q.mark.y + 9)}">◆ ${esc(q.title)}</span>`;
     lab += `<span class="me" style="${pc(PL.x / T, PL.y / T)}">●</span>`;
-    return `<div class="win">${head('MAP')}<div class="body"><div id="mapwrap"><canvas id="mapc" width="${MW >> 2}" height="${MH >> 2}"></canvas>${lab}</div><p class="dim" style="font-size:.85em;margin-top:8px">The green dot is you. Danger and loot rise as you go east: across the river, then past the quarantine wall.</p></div></div>`;
+    return `<div class="win">${head('MAP')}<div class="body"><div id="mapwrap"><canvas id="mapc" width="${MW >> 2}" height="${MH >> 2}"></canvas>${lab}</div><p class="dim" style="font-size:.85em;margin-top:8px">The green dot is you. Home is in the middle. Danger and loot rise the farther out you go, whichever way you walk.</p></div></div>`;
   },
   pause() { return `<div class="win nar">${head('PAUSED')}<div class="body"><div class="btns" style="flex-direction:column"><button class="btn pri" data-act="resume">Back to it</button><button class="btn" data-act="show" data-p="settings">Settings</button><button class="btn" data-act="show" data-p="help">How to play</button><button class="btn" data-act="quit">Save and quit to title</button></div><p class="dim" style="font-size:.85em">The game saves when you enter the bunker, when you sleep, and every minute.</p></div></div>`; },
   help() {

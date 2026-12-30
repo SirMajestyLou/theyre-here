@@ -9,7 +9,7 @@ for (let step = 0; step < 60 * 60 * 14; step++) {
   if (step % 45 === 0) { dir = {}; for (const k of ['w', 'a', 's', 'd']) if (rnd() < .35) dir[k] = 1; if (rnd() < .3) dir.shift = 1; IN.keys = dir; IN.mouseSeen = false; IN.ang = rnd() * 6.28; IN.aimDist = 40 + rnd() * 140; IN.mouseFire = rnd() < .3; }
   if (rnd() < .03) IN.tap[acts[Math.floor(rnd() * acts.length)]] = true;
   if (step % 2000 === 500) { D.give(D.mkI(['grenade', 'molotov', 'decoy', 'key1', 'drill', 'medkit', 'sil', 'armor2', 'pack1', 'antib'][Math.floor(rnd() * 10)], 2)); D.give(D.mkW(Object.keys(D.WEAP)[1 + Math.floor(rnd() * 19)], Math.floor(rnd() * 5))); }
-  if (step % 3000 === 1500) { const p = Object.values(W.pois)[Math.floor(rnd() * Object.keys(W.pois).length)]; let tx = p.x, ty = p.y; for (let k = 0; k < 200 && (W.col[ty * 1152 + tx] & 1); k++) { tx = p.x + Math.floor(rnd() * 20 - 10); ty = p.y + Math.floor(rnd() * 20 - 10); } tp(tx, ty); }
+  if (step % 3000 === 1500) { const p = Object.values(W.pois)[Math.floor(rnd() * Object.keys(W.pois).length)]; let tx = p.x, ty = p.y; for (let k = 0; k < 200 && (W.col[ty * 1728 + tx] & 1); k++) { tx = p.x + Math.floor(rnd() * 20 - 10); ty = p.y + Math.floor(rnd() * 20 - 10); } tp(tx, ty); }
   if (step % 5000 === 2500) { D.GS.clock = 22.3; D.GS.sh.heat = 100; }
   if (step % 4000 === 100) { D.GS.bank += 3000; }
   if (step % 700 === 350) {
@@ -27,8 +27,8 @@ for (let step = 0; step < 60 * 60 * 14; step++) {
     for (const it of g.inv.concat(g.stash)) { if (it.k === 'i' ? !(D.ITEMS[it.id] && it.n > 0 && it.n <= 9 && Number.isInteger(it.n)) : !(D.WEAP[it.id] && it.r >= 0 && it.r <= 4)) bad('item:' + JSON.stringify(it)); }
     if (g.cash < 0 || g.bank < 0 || !Number.isInteger(g.cash) || !Number.isInteger(g.bank)) bad('money:' + g.cash + '/' + g.bank);
     for (const k of ['hp', 'sta', 'hun', 'thi', 'inf']) if (!(g.p[k] >= -0.001 && g.p[k] <= 100.001)) bad('vital:' + k);
-    if (!g.dead && (W.col[Math.floor(PL.y / 16) * 1152 + Math.floor(PL.x / 16)] & 1) && W.wal[Math.floor(PL.y / 16) * 1152 + Math.floor(PL.x / 16)] !== 3) bad('playerInSolid');
-    for (const z of D.ZS) { if (!isFinite(z.x + z.y + z.hp)) bad('zNaN'); const k = W.col[Math.floor(z.y / 16) * 1152 + Math.floor(z.x / 16)]; if ((k & 1) && W.wal[Math.floor(z.y / 16) * 1152 + Math.floor(z.x / 16)] !== 3) bad('zInSolid'); }
+    if (!g.dead && (W.col[Math.floor(PL.y / 16) * 1728 + Math.floor(PL.x / 16)] & 1) && W.wal[Math.floor(PL.y / 16) * 1728 + Math.floor(PL.x / 16)] !== 3) bad('playerInSolid');
+    for (const z of D.ZS) { if (!isFinite(z.x + z.y + z.hp)) bad('zNaN'); const k = W.col[Math.floor(z.y / 16) * 1728 + Math.floor(z.x / 16)]; if ((k & 1) && W.wal[Math.floor(z.y / 16) * 1728 + Math.floor(z.x / 16)] !== 3) bad('zInSolid'); }
     for (const c of ['melee', 'pistol', 'smg', 'shotgun', 'rifle', 'sniper']) { const w = g.eq[c]; if (w && D.WEAP[w.id].cls !== c) bad('eqCls'); if (w && c !== 'melee' && !(w.mag >= 0 && w.mag <= D.WEAP[w.id].mag)) bad('mag'); }
     if (!(g.clock >= 0 && g.clock < 24)) bad('clock'); }
   if (step % 20000 === 0) { D.saveGame(); if (!D.loadGame()) { R.loadFail = step; break; } }

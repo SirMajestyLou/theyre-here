@@ -26,7 +26,7 @@ function applyShelter() {
   for (let n = 0; n < S.turrets.length; n++) { const t = S.turrets[n]; if (GS.sh.turrets[n] && !t.o) t.o = addObj('turret', t.tx, t.ty, 0), recol(t.ty * MW + t.tx), t.cd = 0, t.ang = PI / 2; else if (!GS.sh.turrets[n] && t.o) { removeObj(t.o); t.o = null; recol(t.ty * MW + t.tx); } }
   const gen = GS.sh.plots.generator; for (const l of S.lights) { if (gen && !l.o) l.o = addObj('floodlight', l.tx, l.ty, 0), recol(l.ty * MW + l.tx); else if (!gen && l.o) { removeObj(l.o); l.o = null; recol(l.ty * MW + l.tx); } }
   for (const p of S.plots) { const st = GS.sh.plots[p.kind], want = st ? 'plot_' + p.kind : 'plot_empty'; if (p.o.d.name !== want) { const tx = p.o.tx, ty = p.o.ty, slot = p.o.slot; removeObj(p.o); p.o = addObj(want, tx, ty, 0, { plot: p.kind, slot }); for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) recol((ty + j) * MW + tx + i); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) RN.gc.delete((floor(ty / CT) + j) * CW + floor(tx / CT) + i); } }
-  S.gateOpen = false; for (const i of S.gate) { const k = broken.has(i) ? 0 : WK.GATE; if (W.wal[i] !== k) { W.wal[i] = k; recol(i); dirtyTile(i % MW, floor(i / MW)); } }
+  S.gateOpen = false; for (const q of S.gates) q.open = false; for (const i of S.gate) { const k = broken.has(i) ? 0 : WK.GATE; if (W.wal[i] !== k) { W.wal[i] = k; recol(i); dirtyTile(i % MW, floor(i / MW)); } }
   SWALL.clear(); FLOWDIRTY = true;
 }
 function hitShelterWall(i, dmg) {
@@ -34,7 +34,7 @@ function hitShelterWall(i, dmg) {
   if (hp <= 0) { GS.sh.broken.push(i); SWALL.delete(i); const tx = i % MW, ty = floor(i / MW); setWall(tx, ty, 0); sfx('doorBreak', tx * T + 8, ty * T + 8); burst(tx * T + 8, ty * T + 4, 10, '#7a6d5a', 70); toast('The shelter wall is breached!', 'bad'); return true; }
   return false;
 }
-function gateSet(open) { const S = W.shelter, k = open ? WK.GATE_O : WK.GATE; if (S.gateOpen === open) return; S.gateOpen = open; for (const i of S.gate) { if (GS.sh.broken.includes(i)) continue; W.wal[i] = k; recol(i); dirtyTile(i % MW, floor(i / MW)); } FLOWDIRTY = true; sfx(open ? 'door' : 'doorShut', (S.gate[0] % MW) * T + 16, floor(S.gate[0] / MW) * T + 8); }
+function gateSet(open, g) { const S = W.shelter; for (const q of g ? [g] : S.gates) { if (q.open === open) continue; q.open = open; for (const i of q.tiles) { if (GS.sh.broken.includes(i)) continue; W.wal[i] = open ? WK.GATE_O : WK.GATE; recol(i); dirtyTile(i % MW, floor(i / MW)); } FLOWDIRTY = true; sfx(open ? 'door' : 'doorShut', q.x, q.y); } S.gateOpen = S.gates.some(q => q.open); }
 
 // ---- noise: the heart of the game. Everything loud calls this.
 function noise(x, y, r, o) {

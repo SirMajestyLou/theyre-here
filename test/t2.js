@@ -1,6 +1,6 @@
 D.startGame(true); await wait(2300);
 const R = {};
-tp(200, 383);  // on the highway, open ground
+tp(960, 889);  // on the highway, open ground
 D.ZS.length = 0;
 const z = D.spawnZombie('walker', PL.x + 90, PL.y, {}); const z2 = D.spawnZombie('runner', PL.x + 120, PL.y + 20, {});
 IN.mouseSeen = false; IN.ang = 0; sim(.5);

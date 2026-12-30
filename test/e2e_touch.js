@@ -22,7 +22,7 @@ GS.p.hp = 40; ok('healTap', await tapEl('#q_heal')); ok('healed', GS.p.hp > 40);
 GS.p.hun = 30; ok('eatTap', await tapEl('#q_eat')); ok('ate', GS.p.hun > 30);
 ok('light', await tapEl('#q_flash')); ok('lightOn', PL.flash === true); await tapEl('#q_flash');
 // the prompt button
-const bed = W.objs.find(o => o.d.use === 'stash'); let spot = null; for (const [i, j] of [[0, bed.d.h], [0, -1], [-1, 0], [bed.d.w, 0]]) if (!(W.col[(bed.ty + j) * 1152 + bed.tx + i] & 1)) { spot = [bed.tx + i, bed.ty + j]; break; } tp(spot[0], spot[1]); await wait(350);
+const bed = W.objs.find(o => o.d.use === 'stash'); let spot = null; for (const [i, j] of [[0, bed.d.h], [0, -1], [-1, 0], [bed.d.w, 0]]) if (!(W.col[(bed.ty + j) * 1728 + bed.tx + i] & 1)) { spot = [bed.tx + i, bed.ty + j]; break; } tp(spot[0], spot[1]); await wait(350);
 ok('prompt', await tapEl('#prompt')); ok('stashOpen', D.UI.panel === 'stash'); ok('storeTap', await tapEl('#panel [data-act="st_all"]')); ok('stored', GS.stash.length > 1);
 // panel fits the screen and scrolls
 const win = document.querySelector('#panel .win').getBoundingClientRect(); ok('panelFits', win.left >= -1 && win.right <= innerWidth + 1 && win.top >= -1 && win.bottom <= innerHeight + 1); await tapEl('#panel .x');

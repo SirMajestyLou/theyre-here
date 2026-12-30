@@ -19,6 +19,7 @@ function respawn() {
   Object.assign(GS.p, { hp: 100, sta: 100, hun: 70, thi: 70, inf: 0 }); PL.x = W.shelter.spawn.x; PL.y = W.shelter.spawn.y; PL.act = null; PL.reloadT = 0; PL.flash = false; PL.sneak = false;
   if (GS.clock > 7.5) GS.day++; GS.clock = 7.5; newDay(true);
   clearWorldEnts(); CORPSES.length = 0;
+  for (const k in GS.looted) delete GS.looted[k];   // a new life finds the world restocked, so no two runs go the same way
   const anyW = GS.stash.some(it => it.k === 'w'); if (!anyW) { GS.eq.melee = mkW('knife', 0); GS.eq.pistol = mkW('pistol', 0); GS.eq.melee.np = GS.eq.pistol.np = 1; GS.cur = 'pistol'; GS.inv.push(mkI('bandage', 1), mkI('water', 1), mkI('beans', 1)); toast('Ortega left you a knife and a pistol. "Last time."', 'good'); }
   GS.dead = false; gateSet(false); CAM.x = PL.x; CAM.y = PL.y; FLOWDIRTY = true; saveGame(); cloudPush(true); bus.emit('loadout');
 }
@@ -89,7 +90,7 @@ function doThrow() {
 // ---- looting and interaction
 const LOOTLEFT = new Map();
 const lootKey = o => o.ty * MW + o.tx;
-const isLooted = o => { const d = GS.looted[lootKey(o)]; return d !== undefined && GS.day - d < (o.lock ? 5 : 3); };
+const isLooted = o => { const d = GS.looted[lootKey(o)]; return d !== undefined && GS.day - d < (o.lock ? 4 : 2); };
 const CONTN = { sofa: 'sofa', bed: 'bed', kitchen: 'kitchen', fridge: 'fridge', dresser: 'drawers', shelf: 'shelves', desk: 'desk', register: 'register', vending: 'vending machine', crate: 'crate', milcrate: 'army crate', locker: 'locker', gunrack: 'gun rack', medcab: 'medicine cabinet', safe: 'safe', toolbox: 'toolbox', duffel: 'bag', trash: 'trash', mail: 'mailbox', car: 'car', supply: 'supply drop' };
 const USEN = { bed: 'Sleep', stash: 'Open stash', board: 'Job board', radio: 'Radio', bench: 'Shelter upgrades' };
 function findTarget() {
@@ -206,7 +207,7 @@ function updatePlayer(dt) {
   // where am I
   const bid = W.bld[ti]; PL.inB = bid; const S = W.shelter, wasSafe = PL.safe; PL.safe = bid === S.bunker.id; PL.atShelter = inShelter(PL.x, PL.y);
   if (PL.safe && !wasSafe) { if (GS.cash > 0) { GS.bank += GS.cash; toast('Banked ' + money(GS.cash), 'good'); sfx('cash'); GS.cash = 0; } bus.emit('home'); saveGame(); }
-  GATET -= dt; if (GATET <= 0) { GATET = .2; const gi = S.gate[0], gx = (gi % MW + 1) * T, gy = floor(gi / MW) * T + 8, d = hypot(PL.x - gx, PL.y - gy); if (d < 44) gateSet(true); else if (d > 60 && S.gateOpen && !ZS.some(z => abs(z.x - gx) < 20 && abs(z.y - gy) < 14)) gateSet(false); }
+  GATET -= dt; if (GATET <= 0) { GATET = .2; for (const q of S.gates) { const d = hypot(PL.x - q.x, PL.y - q.y); if (d < 44) gateSet(true, q); else if (d > 60 && q.open && !ZS.some(z => abs(z.x - q.x) < 22 && abs(z.y - q.y) < 22)) gateSet(false, q); } }
   const far = hypot(PL.x - S.spawn.x, PL.y - S.spawn.y) / T; if (far > GS.stats.far) GS.stats.far = round(far);
   // body
   const dry = PL.sprint ? 1.7 : 1; p.hun = max(0, p.hun - .082 * dt); p.thi = max(0, p.thi - .105 * dt * dry);

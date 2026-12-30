@@ -2,7 +2,7 @@ const R = {};
 await shot('t6_title');
 // containers nobody can reach
 let bad = 0, tot = 0; const kinds = {};
-for (const o of W.objs) { if (!o.d.cont && !o.d.use) continue; tot++; let ok = false; for (let j = -1; j <= o.d.h && !ok; j++) for (let i = -1; i <= o.d.w && !ok; i++) { if ((i < 0 || i >= o.d.w) === (j < 0 || j >= o.d.h)) continue; const tx = o.tx + i, ty = o.ty + j; if (tx >= 0 && ty >= 0 && !(W.col[ty * 1152 + tx] & 1)) ok = true; } if (!ok) { bad++; kinds[o.d.name] = (kinds[o.d.name] || 0) + 1; } }
+for (const o of W.objs) { if (!o.d.cont && !o.d.use) continue; tot++; let ok = false; for (let j = -1; j <= o.d.h && !ok; j++) for (let i = -1; i <= o.d.w && !ok; i++) { if ((i < 0 || i >= o.d.w) === (j < 0 || j >= o.d.h)) continue; const tx = o.tx + i, ty = o.ty + j; if (tx >= 0 && ty >= 0 && !(W.col[ty * 1728 + tx] & 1)) ok = true; } if (!ok) { bad++; kinds[o.d.name] = (kinds[o.d.name] || 0) + 1; } }
 R.containers = { tot, bad, kinds };
 // every sound
 D.AU.init(); await wait(200); R.audio = D.AU.ok && D.AU.ctx.state; let n = 0; for (const k of ['pistol','smg','rifle','heavy','shotgun','sniper','sil','dry','reload','reloadEnd','swing','hit','hitHard','clang','splat','zgroan','zalert','zrun','zbrute','zcrawl','zbite','zdie','scream','step','stepHard','stepGrass','stepGravel','stepWater','door','doorShut','locked','bash','doorBreak','glass','pickup','cash','search','ui','uiBack','deny','hurt','eat','drink','heal','alarm','beep','explode','fire','drill','key','levelup','quest','radio','turret','thump','bell','die','heart','throw','build']) { D.AU.last = {}; D.AU.play(k); n++; await wait(30); }

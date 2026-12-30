@@ -1,6 +1,6 @@
 // A bot that plays the real loop: walk out, search, fight, carry it home, sell, upgrade. Reports money per hour, deaths, stuck spots.
 // set window.BOT_MIN before running to change the length (minutes of play)
-const MINUTES = +(window.BOT_MIN || 40), MWd = 1152, MHd = 768, E = n => (0, eval)(n);
+const MINUTES = +(window.BOT_MIN || 40), MWd = 1728, MHd = 1728, E = n => (0, eval)(n);
 D.startGame(true); let GS = D.GS; const R = { deaths: [], stuck: [], lvlAt: {}, income: [], runs: 0, searched: 0, shots: 0 };
 const adj = new Map(); for (const o of W.objs) { if (!o.d.cont || o.nl || o.d.drill) continue; for (let j = -1; j <= o.d.h; j++) for (let i = -1; i <= o.d.w; i++) { if ((i === -1 || i === o.d.w) && (j === -1 || j === o.d.h)) continue; if (i >= 0 && i < o.d.w && j >= 0 && j < o.d.h) continue; const k = (o.ty + j) * MWd + o.tx + i; if (!(W.col[k] & 1)) { if (!adj.has(k)) adj.set(k, []); adj.get(k).push(o); } } }
 const pass = i => { if (!(W.col[i] & 1)) return true; const k = W.wal[i]; if (k === 4) { const d = W.doors.get(i); return !(d && d.lock); } return k === 9; };

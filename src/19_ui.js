@@ -63,7 +63,7 @@ UI.questTick = function (q) { UI.pickup(q.title + '  ' + floor(q.prog) + '/' + q
 // ---- the HUD
 const barW = (el, v) => { const w = clamp(v, 0, 100).toFixed(0) + '%'; if (el._w !== w) { el._w = w; el.firstElementChild.style.width = w; } };
 const setT = (el, s) => { if (el._t !== s) { el._t = s; el.innerHTML = s; } };
-const ZONEN = [null, 'Ashford County', 'Harlow City', 'Quarantine Zone'];
+const ZONEN = [null, 'Ashford', 'Harlow Belt', 'The Dead Ring'];
 UI.hud = function (dt) {
   const E = UI.$, p = GS.p;
   // every frame: prompt, action bar, hurt flash
@@ -215,11 +215,11 @@ const PANELS = {
   sleep() { const night = canSleep(); return `<div class="win nar">${head('BED')}<div class="body"><p>${night ? 'Sleep until morning? You wake rested and healed, but hungry and thirsty. The game is saved.' : 'You are not tired yet. Come back after dark, from 19:00 on. It is ' + clockStr() + ' now.'}</p><p class="dim">The dead do not always let you sleep through the night.</p><div class="btns"><button class="btn pri" data-act="sleep" ${night ? '' : 'disabled'}>Sleep</button><button class="btn" data-act="close">Not yet</button></div></div></div>`; },
   map() {
     let lab = ''; const pc = (x, y) => `left:${(x / MW * 100).toFixed(2)}%;top:${(y / MH * 100).toFixed(2)}%`;
-    lab += `<span class="z" style="${pc(205, 60)}">ASHFORD</span><span class="z" style="${pc(610, 30)}">HARLOW</span><span class="z" style="${pc(980, 390)}">QUARANTINE</span>`;
+    lab += `<span class="z" style="${pc(864, 600)}">ASHFORD</span><span class="z" style="${pc(864, 340)}">HARLOW BELT</span><span class="z" style="${pc(864, 100)}">THE DEAD RING</span>`;
     for (const k in W.pois) if (POIN[k]) lab += `<span style="${pc(W.pois[k].x, W.pois[k].y)}">${k === 'shelter' ? '⌂ HOME' : '· ' + esc(POIN[k].replace(/^the /, ''))}</span>`;
     for (const q of GS.quests.active) if (q.mark && !questDone(q)) lab += `<span class="q" style="${pc(q.mark.x, q.mark.y + 9)}">◆ ${esc(q.title)}</span>`;
     lab += `<span class="me" style="${pc(PL.x / T, PL.y / T)}">●</span>`;
-    return `<div class="win">${head('MAP')}<div class="body"><div id="mapwrap"><canvas id="mapc" width="${MW >> 2}" height="${MH >> 2}"></canvas>${lab}</div><p class="dim" style="font-size:.85em;margin-top:8px">The green dot is you. Danger and loot rise as you go east: across the river, then past the quarantine wall.</p></div></div>`;
+    return `<div class="win">${head('MAP')}<div class="body"><div id="mapwrap"><canvas id="mapc" width="${MW >> 2}" height="${MH >> 2}"></canvas>${lab}</div><p class="dim" style="font-size:.85em;margin-top:8px">The green dot is you. Home is in the middle. Danger and loot rise the farther out you go, whichever way you walk.</p></div></div>`;
   },
   pause() { return `<div class="win nar">${head('PAUSED')}<div class="body"><div class="btns" style="flex-direction:column"><button class="btn pri" data-act="resume">Back to it</button><button class="btn" data-act="show" data-p="settings">Settings</button><button class="btn" data-act="show" data-p="help">How to play</button><button class="btn" data-act="quit">Save and quit to title</button></div><p class="dim" style="font-size:.85em">The game saves when you enter the bunker, when you sleep, and every minute.</p></div></div>`; },
   help() {

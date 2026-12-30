@@ -20,7 +20,7 @@ function newGame() {
     inv: [mkI('beans', 2), mkI('water', 2), mkI('bandage', 2)], eq: { melee: mkW('knife', 0), pistol: mkW('pistol', 0), smg: null, shotgun: null, rifle: null, sniper: null, armor: 0, pack: 0, thr: 'decoy' }, cur: 'pistol',
     cash: 40, bank: 0, stash: [mkI('decoy', 2)],
     sh: { lvl: 1, plots: {}, turrets: [0, 0, 0, 0], broken: [], heat: 0, lastAttack: 0, stockDay: 0, stock: {} },
-    dead: false, chase: 0, looted: {}, unlocked: [], quests: { offers: [], active: [], done: 0, seq: 1, day: 0 }, stats: { kills: 0, deaths: 0, cash: 0, looted: 0, quests: 0, far: 0, best: 0 }, flags: {}
+    map: 2, dead: false, chase: 0, looted: {}, unlocked: [], quests: { offers: [], active: [], done: 0, seq: 1, day: 0 }, stats: { kills: 0, deaths: 0, cash: 0, looted: 0, quests: 0, far: 0, best: 0 }, flags: {}
   };
   return GS;
 }
@@ -38,6 +38,8 @@ function loadGame() {
     const base = newGame();
     // merge onto a fresh game so saves from older builds keep working
     for (const k in o) if (k in base) { if (o[k] && typeof o[k] === 'object' && !Array.isArray(o[k]) && base[k] && typeof base[k] === 'object') Object.assign(base[k], o[k]); else base[k] = o[k]; }
+    // a save from the old, smaller map keeps the shelter, bank, stash and gear, but everything tied to a place starts over
+    if (o.map !== 2) { GS.map = 2; GS.p.x = W.shelter.spawn.x; GS.p.y = W.shelter.spawn.y; GS.looted = {}; GS.unlocked = []; GS.chase = 0; GS.sh.broken = []; GS.quests.active = []; GS.quests.offers = []; GS.quests.day = 0; GS.stats.far = 0; }
     const okIt = it => it && ((it.k === 'w' && WEAP[it.id]) || (it.k === 'i' && ITEMS[it.id] && it.n > 0));
     GS.inv = (GS.inv || []).filter(okIt); GS.stash = (GS.stash || []).filter(okIt); for (const c of CLS) if (GS.eq[c] && !(GS.eq[c].k === 'w' && WEAP[GS.eq[c].id] && WEAP[GS.eq[c].id].cls === c)) GS.eq[c] = null;
     if (!CLS.includes(GS.cur)) GS.cur = 'melee';

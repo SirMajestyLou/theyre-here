@@ -8,9 +8,9 @@ const W = {
   objs: [], cobjs: [], cdecals: [], buildings: [null], doors: new Map(), lights: [], pois: {}, spawns: [], humans: [], ready: false
 };
 for (let i = 0; i < CW * CH; i++) { W.cobjs.push([]); W.cdecals.push([]); }
-const RIVER_W = 10, QWALL = 812, HWY = 380, HWY_W = 7;
-const riverX = ty => 410 + round(14 * sin(ty / 61) + 8 * sin(ty / 23 + 1.3));
-const zoneAt = (tx, ty) => tx >= QWALL ? 3 : tx >= riverX(ty) + RIVER_W ? 2 : 1;
+const RIVER_W = 10;
+const riverX = ty => 1252 + round(8 * sin(ty / 61) + 5 * sin(ty / 23 + 1.3));   // the river runs north to south through the east side
+const zoneAt = (tx, ty) => { const d = hypot(tx - 864, ty - 864); return d < 330 ? 1 : d < 640 ? 2 : 3; };
 const gAt = (tx, ty) => W.gnd[ty * MW + tx], wAt = (tx, ty) => (tx < 0 || ty < 0 || tx >= MW || ty >= MH) ? 1 : W.wal[ty * MW + tx];
 const colAt = (tx, ty) => (tx < 0 || ty < 0 || tx >= MW || ty >= MH) ? 7 : W.col[ty * MW + tx];
 const recol = i => { W.col[i] = WKCOL[W.wal[i]] | W.ocol[i]; };

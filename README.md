@@ -26,7 +26,7 @@ Open `index.html` in a browser. Nothing to install and no network needed: all ar
 
 ## What is in it
 
-- One seamless world with three zones of rising danger: Ashford, Harlow across the river, and the quarantine zone behind the wall.
+- One seamless world, roughly three and a half times the size of the first map, with the shelter in the middle. Three rings of rising danger: the town of Ashford around the shelter, the Harlow Belt, and the Dead Ring at the edges. Each direction has its own character, and loot restocks after two days and after every death.
 - Six kinds of dead that hear gunshots, alarms, footsteps and drills, break doors and windows, and follow noise back to the shelter.
 - Melee weapons and guns in five rarities, silencers, grenades, fire bottles and noisemakers. No ammo and no durability, but guns must be reloaded.
 - Green, purple and gold keycards for locked rooms, and drills for safes.

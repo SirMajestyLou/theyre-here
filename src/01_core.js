@@ -1,5 +1,5 @@
 // ===================================================================== core
-const T = 16, MW = 1152, MH = 768, CT = 16, CP = CT * T, CW = MW / CT, CH = MH / CT, WUP = 12, BAND = T + WUP;
+const T = 16, MW = 1728, MH = 1728, CT = 16, CP = CT * T, CW = MW / CT, CH = MH / CT, WUP = 12, BAND = T + WUP;
 const PI = Math.PI, TAU = PI * 2;
 const { abs, min, max, floor, ceil, round, sqrt, sin, cos, atan2, hypot, sign } = Math;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;

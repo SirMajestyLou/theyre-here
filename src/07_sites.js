@@ -2,28 +2,43 @@
 function genSites(r, dir, h) {
   const { road, clearArea, path, scatter, fence } = h;
   const wipe = (x, y, w, hh, g) => { for (let j = 0; j < hh; j++) for (let i = 0; i < w; i++) { const k = (y + j) * MW + x + i; W.nonat[k] = 1; if (!dir[k]) { W.gnd[k] = g; W.wal[k] = 0; } } };
-  // ---- the shelter: a walled yard with the bunker, traders and plots
+  // every hand-built place below was drawn at its old map position; `at` moves it to where it stands now
+  const at = (dx, dy) => ({
+    addObj: (n, x, y, v, e) => addObj(n, x + dx, y + dy, v, e), mkBuilding: (x, y, w, hh, t, sd, rr, o) => mkBuilding(x + dx, y + dy, w, hh, t, sd, rr, o),
+    rectG: (x, y, w, hh, g) => rectG(x + dx, y + dy, w, hh, g), setW: (x, y, k, m) => setW(x + dx, y + dy, k, m), wipe: (x, y, w, hh, g) => wipe(x + dx, y + dy, w, hh, g),
+    scatter: (n, x, y, w, hh, c, v) => scatter(n, x + dx, y + dy, w, hh, c, v), clearArea: (x, y, w, hh) => clearArea(x + dx, y + dy, w, hh),
+    fence: (x0, y0, x1, y1, k, m, gaps = []) => fence(x0 + dx, y0 + dy, x1 + dx, y1 + dy, k, m, gaps.map(q => [q[0] + dx, q[1] + dy, q[2]])),
+    isRoad: (x, y) => dir[(y + dy) * MW + x + dx], poi: (k, x, y) => h.poi(k, x + dx, y + dy),
+    humans: o => W.humans.push(Object.assign(o, { x0: o.x0 + dx, y0: o.y0 + dy, x1: o.x1 + dx, y1: o.y1 + dy }))
+  });
+  // ---- the shelter: one fenced yard in the middle of everything, with a gate straight onto the street on each side
   {
-    const x0 = 72, y0 = 334, x1 = 118, y1 = 375, S = W.shelter = { x0, y0, x1, y1, wall: [], gate: [], plots: [], traders: [], turrets: [], lights: [], spawn: { x: 95.5 * T, y: 345.5 * T } };
-    wipe(x0 - 2, y0 - 2, x1 - x0 + 5, y1 - y0 + 5, G.DIRT); rectG(x0 + 1, y0 + 1, x1 - x0 - 1, y1 - y0 - 1, G.DIRT);
-    for (let x = x0; x <= x1; x++) for (const y of [y0, y1]) { if (y === y1 && (x === 94 || x === 95)) { S.gate.push(y * MW + x); setW(x, y, WK.GATE, MAT.STEEL); } else { S.wall.push(y * MW + x); setW(x, y, WK.FENCE_W, MAT.SIDING); } }
-    for (let y = y0 + 1; y < y1; y++) for (const x of [x0, x1]) { S.wall.push(y * MW + x); setW(x, y, WK.FENCE_W, MAT.SIDING); }
-    rectG(93, y1 + 1, 4, HWY - y1 - 1, G.ROAD); rectG(93, 349, 4, y1 - 349, G.GRAVEL); rectG(77, 355, 34, 3, G.GRAVEL);
-    for (let y = y1 - 2; y <= HWY - 1; y++) for (let x = 92; x <= 97; x++) W.res[y * MW + x] = 1;
-    const b = S.bunker = mkBuilding(84, 337, 23, 12, 'bunker', 2, r, { rooms: [{ x: 85, y: 338, w: 21, h: 10, type: 'bunker' }], doorKind: WK.DOOR, noWin: 1, oneDoor: 1, empty: 1, mat: MAT.CONC, centerDoor: 1 });
+    const B = blockRect(CC, CR), dx = B.x0 + 1 - 72, dy = B.y0 + 1 - 334, x0 = 72 + dx, y0 = 334 + dy, x1 = 118 + dx, y1 = 375 + dy, gx = 94 + dx, gy = 355 + dy;
+    const { addObj, rectG, scatter } = at(dx, dy);
+    const S = W.shelter = { x0, y0, x1, y1, wall: [], gate: [], gates: [], plots: [], traders: [], turrets: [], lights: [], spawn: { x: (95.5 + dx) * T, y: (345.5 + dy) * T } };
+    wipe(x0 - 1, y0 - 1, x1 - x0 + 3, y1 - y0 + 3, G.DIRT);
+    const isGate = (x, y) => ((y === y0 || y === y1) && (x === gx || x === gx + 1)) || ((x === x0 || x === x1) && (y === gy || y === gy + 1));
+    const post = (x, y) => { if (isGate(x, y)) { S.gate.push(y * MW + x); setW(x, y, WK.GATE, MAT.STEEL); } else { S.wall.push(y * MW + x); setW(x, y, WK.FENCE_W, MAT.SIDING); } };
+    for (let x = x0; x <= x1; x++) for (const y of [y0, y1]) post(x, y);
+    for (let y = y0 + 1; y < y1; y++) for (const x of [x0, x1]) post(x, y);
+    S.gates = [[gx, y1, 1, 0], [gx, y0, 1, 0], [x0, gy, 0, 1], [x1, gy, 0, 1]].map(([x, y, ax, ay]) => ({ tiles: [y * MW + x, (y + ay) * MW + x + ax], x: (x + .5 + ax * .5) * T, y: (y + .5 + ay * .5) * T, open: false }));
+    // gravel lanes inside from the bunker door to all four gates, and a strip of road outside each one
+    rectG(93, 349, 4, 26, G.GRAVEL); rectG(73, 355, 45, 3, G.GRAVEL); rectG(83, 335, 25, 2, G.GRAVEL); rectG(82, 335, 2, 21, G.GRAVEL); rectG(107, 335, 1, 21, G.GRAVEL);
+    for (const [ax, ay, w, hh] of [[93, 376, 4, 2], [93, 332, 4, 2], [70, 354, 2, 4], [119, 354, 2, 4]]) { rectG(ax, ay, w, hh, G.ROAD); for (let j = -1; j <= hh; j++) for (let i = -1; i <= w; i++) W.res[(ay + dy + j) * MW + ax + dx + i] = 1; }
+    const b = S.bunker = mkBuilding(84 + dx, 337 + dy, 23, 12, 'bunker', 2, r, { rooms: [{ x: 85 + dx, y: 338 + dy, w: 21, h: 10, type: 'bunker' }], doorKind: WK.DOOR, noWin: 1, oneDoor: 1, empty: 1, mat: MAT.CONC, centerDoor: 1 });
     rectG(85, 338, 21, 10, G.CONC); b.safe = true; S.door = b.front;
     addObj('sBed', 86, 338, 0); addObj('stash', 89, 338, 0); addObj('upbench', 92, 338, 0); addObj('radio', 96, 338, 0); addObj('locker', 99, 338, 1); addObj('shelf', 102, 338, 3);
     addObj('table', 87, 344, 2); addObj('chair', 90, 344, 0); addObj('crate', 104, 345, 0); addObj('boxes', 105, 344, 0); addObj('barrel', 104, 343, 1);
-    addDecal('rug', 93 * T, 342 * T, 2); W.lights.push({ x: 95.5 * T, y: 342 * T, r: 150, c: '255,214,160', a: .75 });
-    path(S.door.ox, S.door.oy, S.door.ox, 355, G.GRAVEL);
+    addDecal('rug', (93 + dx) * T, (342 + dy) * T, 2); W.lights.push({ x: (95.5 + dx) * T, y: (342 + dy) * T, r: 150, c: '255,214,160', a: .75 });
+    path(S.door.ox, S.door.oy, S.door.ox, 355 + dy, G.GRAVEL);
     S.board = addObj('board', 98, 350, 0); addObj('campfire', 95, 361, 0); addObj('bench', 92, 363, 0); addObj('bench', 97, 363, 0); addObj('flag', 101, 349, 0);
     const kinds = ['general', 'medic', 'gunsmith', 'locksmith'];
-    [[74, 338], [79, 338], [74, 345], [79, 345]].forEach(([sx, sy], i) => { const o = addObj('stall', sx, sy, i, { trader: kinds[i] }); S.traders.push({ kind: kinds[i], o, x: (sx + 3.5) * T, y: (sy + 1.6) * T, stand: [sx + 3, sy + 1] }); W.res[(sy + 1) * MW + sx + 3] = 1; W.res[(sy + 2) * MW + sx + 1] = 1; });
-    ['garden', 'water', 'scrap', 'generator', 'workshop'].forEach((k, i) => { const px = [108, 113, 108, 113, 108][i], py = [359, 359, 365, 365, 371 - 1][i]; const o = addObj('plot_empty', px, py - (i === 4 ? 0 : 0), 0, { plot: k, slot: i }); S.plots.push({ kind: k, o }); });
-    for (const [tx, ty] of [[91, 372], [98, 372], [75, 372], [115, 337]]) S.turrets.push({ tx, ty, o: null });
-    for (const [tx, ty] of [[92, 373], [97, 373]]) S.lights.push({ tx, ty, o: null });
-    addObj('watertank', 108, 338, 0); scatter('barrel', 111, 338, 6, 3, 3); scatter('crate', 108, 342, 9, 3, 3); addObj('pole', 83, 336, 0);
-    addObj('sign', 98, 377, 0); W.pois.shelter = { x: 95, y: 356 };
+    [[74, 338], [78, 338], [74, 345], [78, 345]].forEach(([sx, sy], i) => { const o = addObj('stall', sx, sy, i, { trader: kinds[i] }); S.traders.push({ kind: kinds[i], o, x: (sx + dx + 3.5) * T, y: (sy + dy + 1.6) * T, stand: [sx + dx + 3, sy + dy + 1] }); W.res[(sy + dy + 1) * MW + sx + dx + 3] = 1; W.res[(sy + dy + 2) * MW + sx + dx + 1] = 1; });
+    ['garden', 'water', 'scrap', 'generator', 'workshop'].forEach((k, i) => { const px = [108, 113, 108, 113, 108][i], py = [359, 359, 365, 365, 370][i]; const o = addObj('plot_empty', px, py, 0, { plot: k, slot: i }); S.plots.push({ kind: k, o }); });
+    for (const [tx, ty] of [[98, 372], [98, 336], [74, 353], [116, 353]]) S.turrets.push({ tx: tx + dx, ty: ty + dy, o: null });
+    for (const [tx, ty] of [[92, 373], [97, 373]]) S.lights.push({ tx: tx + dx, ty: ty + dy, o: null });
+    addObj('watertank', 109, 338, 0); scatter('barrel', 112, 338, 5, 3, 3); scatter('crate', 109, 342, 8, 3, 3); addObj('pole', 73, 352, 0);
+    addObj('sign', 99, 376, 0); W.pois.shelter = { x: 95 + dx, y: 356 + dy };
   }
   // ---- farms north of town
   const farm = (x, y, w, hh, flip) => {
@@ -33,49 +48,55 @@ function genSites(r, dir, h) {
     const fw = w - 4, fh = hh - 20; rectG(x + 2, y + 1, fw, fh, G.FIELD); rectG(x + 2 + (fw >> 1), y + 1, fw >> 1, fh, G.CROP); fence(x, y, x + w - 1, y + hh - 1, WK.FENCE_W, 0, [[x + (w >> 1), y + hh - 1, 3], [x, y + hh - 8, 1], [x + w - 1, y + hh - 8, 1]]);
     scatter('hay', x + 2, y + fh + 2, w - 6, 3, 3); scatter('truckH', x + 6, y + hh - 5, w - 12, 3, 1); scatter('barrel', x + 2, y + hh - 6, w - 4, 4, 3); scatter('treeGold', x + 1, y + fh + 1, w - 2, 4, 2);
   };
-  farm(134, 98, 56, 48, 0); farm(236, 96, 60, 50, 1); farm(332, 100, 46, 46, 0); farm(132, 160, 60, 46, 1); farm(232, 162, 58, 44, 0); farm(330, 160, 40, 44, 1); farm(20, 96, 34, 44, 0);
+  for (const bk of h.extra.farms) farm(bk.x0, bk.y0, bk.x1 - bk.x0 + 1, bk.y1 - bk.y0 + 1, (bk.i + bk.j) & 1);
   // ---- trailer park
-  { const x0 = 66, y0 = 166; rectG(x0, y0 + 14, 46, 3, G.GRAVEL); for (let i = 0; i < 5; i++) { for (const yy of [y0 + 4, y0 + 19]) if (clearArea(x0 + i * 9, yy, 8, 7)) { const b = mkBuilding(x0 + i * 9, yy, r.int(7, 8), 7, 'shack', yy === y0 + 4 ? 2 : 0, r, { mat: r.chance(.5) ? MAT.SIDING : MAT.CORR }); if (b.front) path(b.front.ox, b.front.oy, b.front.ox, y0 + 15, G.GRAVEL); } } scatter('carV', x0, y0 + 12, 44, 6, 3); scatter('barrel', x0, y0, 46, 30, 5); scatter('burnbarrel', x0, y0 + 13, 44, 4, 2); scatter('tires', x0, y0, 46, 30, 4); W.pois.trailers = { x: x0 + 22, y: y0 + 15 }; }
+  for (const bk of h.extra.trailers) { const { rectG, clearArea, mkBuilding, scatter, poi } = at(bk.x0 + 1 - 66, bk.y0 + 1 - 166), x0 = 66, y0 = 166; rectG(x0, y0 + 14, 46, 3, G.GRAVEL); for (let i = 0; i < 5; i++) { for (const yy of [y0 + 4, y0 + 19]) if (clearArea(x0 + i * 9, yy, 8, 7)) { const b = mkBuilding(x0 + i * 9, yy, r.int(7, 8), 7, 'shack', yy === y0 + 4 ? 2 : 0, r, { mat: r.chance(.5) ? MAT.SIDING : MAT.CORR }); if (b.front) path(b.front.ox, b.front.oy, b.front.ox, bk.y0 + 16, G.GRAVEL); } } scatter('carV', x0, y0 + 12, 44, 6, 3); scatter('barrel', x0, y0, 46, 30, 5); scatter('burnbarrel', x0, y0 + 13, 44, 4, 2); scatter('tires', x0, y0, 46, 30, 4); poi('trailers', x0 + 22, y0 + 15); }
   // ---- cabins and camps in the southern woods
-  for (let k = 0, n = 0; k < 400 && n < 11; k++) { const x = r.int(24, 372), y = r.int(540, 730), w = r.int(8, 11), hh = r.int(7, 9); if (clearArea(x - 2, y - 2, w + 4, hh + 6)) { wipe(x - 2, y - 2, w + 4, hh + 6, G.DIRT); const b = mkBuilding(x, y, w, hh, 'cabin', 2, r); scatter('crate', x - 2, y + hh, w + 4, 3, 2); scatter('barrel', x - 2, y, 2, hh, 1); if (r.chance(.5)) scatter('campfire', x, y + hh + 2, w, 2, 1); n++; } }
-  for (let k = 0, n = 0; k < 300 && n < 6; k++) { const x = r.int(24, 372), y = r.int(540, 730); if (clearArea(x, y, 12, 10)) { wipe(x, y, 12, 10, G.DIRT); addObj('campfire', x + 6, y + 5, 0); scatter('tent', x, y, 12, 10, 3); scatter('duffel', x + 2, y + 2, 8, 6, 2); scatter('crate', x, y, 12, 10, 2); n++; } }
+  const woods = (x, y) => W.gnd[y * MW + x] === G.FOREST && W.gnd[(y + 8) * MW + x + 10] === G.FOREST;
+  for (let k = 0, n = 0; k < 4000 && n < 44; k++) { const x = r.int(48, MW - 60), y = r.int(48, MH - 60), w = r.int(8, 11), hh = r.int(7, 9); if (woods(x, y) && clearArea(x - 2, y - 2, w + 4, hh + 6)) { wipe(x - 2, y - 2, w + 4, hh + 6, G.DIRT); const b = mkBuilding(x, y, w, hh, 'cabin', 2, r); scatter('crate', x - 2, y + hh, w + 4, 3, 2); scatter('barrel', x - 2, y, 2, hh, 1); if (r.chance(.5)) scatter('campfire', x, y + hh + 2, w, 2, 1); n++; } }
+  for (let k = 0, n = 0; k < 3000 && n < 26; k++) { const x = r.int(48, MW - 60), y = r.int(48, MH - 60); if (woods(x, y) && clearArea(x, y, 12, 10)) { wipe(x, y, 12, 10, G.DIRT); addObj('campfire', x + 6, y + 5, 0); scatter('tent', x, y, 12, 10, 3); scatter('duffel', x + 2, y + 2, 8, 6, 2); scatter('crate', x, y, 12, 10, 2); n++; } }
   // ---- Hollow Camp: scavengers in the woods (tier 1 human base)
   {
+    const B = blockRect(12, 26), { wipe, setW, mkBuilding, addObj, scatter, humans, poi } = at(B.x0 + 4 - 146, B.y0 + 2 - 668);
     const x0 = 146, y0 = 668, x1 = 186, y1 = 704; wipe(x0 - 1, y0 - 1, x1 - x0 + 3, y1 - y0 + 3, G.DIRT);
     for (let x = x0; x <= x1; x++) for (const y of [y0, y1]) if (!(y === y0 && x >= 159 && x <= 163)) setW(x, y, WK.FENCE_W, 0); for (let y = y0; y <= y1; y++) for (const x of [x0, x1]) setW(x, y, WK.FENCE_W, 0);
     mkBuilding(x0 + 3, y0 + 14, 14, 10, 'den', 2, r, { doorKind: WK.DOOR }); mkBuilding(x1 - 16, y0 + 12, 13, 9, 'den', 2, r, { doorKind: WK.DOOR_O });
     addObj('campfire', 166, 695, 0); addObj('watchtower', 155, y0 + 2, 0); addObj('watchtower', 165, y0 + 2, 0);
     scatter('tent', x0 + 2, y0 + 26, x1 - x0 - 6, 8, 4); scatter('crate', x0 + 2, y0 + 2, x1 - x0 - 4, y1 - y0 - 4, 6); scatter('barrel', x0 + 2, y0 + 2, x1 - x0 - 4, y1 - y0 - 4, 5); scatter('sandbag', 156, y0 + 6, 10, 2, 2); scatter('supply', x0 + 6, y0 + 26, 20, 6, 1); scatter('burnbarrel', x0 + 2, y0 + 2, x1 - x0 - 4, 10, 2);
-    W.humans.push({ kind: 'bandit', tier: 1, x0: x0 + 1, y0: y0 + 1, x1: x1 - 1, y1: y1 - 1, n: 6, name: 'Hollow Camp' }); W.pois.camp = { x: 161, y: y0 - 3 };
+    humans({ kind: 'bandit', tier: 1, x0: x0 + 1, y0: y0 + 1, x1: x1 - 1, y1: y1 - 1, n: 6, name: 'Hollow Camp' }); poi('camp', 161, y0 - 3);
   }
   // ---- freight depot and water works on the edges of the city
   {
+    const B = blockRect(5, 12), B1 = blockRect(6, 13); { const { wipe, fence, mkBuilding, clearArea, addObj, scatter, poi } = at(B.x0 + 2 - 596, B1.y1 - 145);
     wipe(596, 62, 100, 84, G.GRAVEL); fence(596, 62, 695, 145, WK.FENCE, 0, [[643, 145, 3], [596, 100, 2], [695, 100, 2]]);
     mkBuilding(602, 68, 34, 24, 'warehouse', 2, r); mkBuilding(652, 68, 36, 22, 'warehouse', 2, r); mkBuilding(604, 112, 26, 18, 'factory', 0, r);
     for (let yy = 100; yy < 138; yy += 6) for (let xx = 650; xx + 6 < 692; xx += 7) if (r.chance(.7) && clearArea(xx, yy, 6, 2)) addObj('container', xx, yy, r.int(0, 3));
-    scatter('truckV', 600, 94, 90, 16, 4); scatter('bigcrate', 600, 64, 92, 80, 8); scatter('fuel', 600, 64, 92, 80, 5); scatter('barrel', 600, 64, 92, 80, 10); W.pois.depot = { x: 643, y: 147 };
+    scatter('truckV', 600, 94, 90, 16, 4); scatter('bigcrate', 600, 64, 92, 80, 8); scatter('fuel', 600, 64, 92, 80, 5); scatter('barrel', 600, 64, 92, 80, 10); poi('depot', 643, 147); }
+    const C = blockRect(22, 25); const { wipe, fence, mkBuilding, clearArea, addObj, scatter, poi } = at(C.x0 + 6 - 600, C.y0 - 636);
     wipe(600, 636, 92, 80, G.CONC); fence(600, 636, 691, 715, WK.FENCE, 0, [[643, 636, 3]]);
     mkBuilding(606, 642, 30, 22, 'factory', 2, r); mkBuilding(654, 644, 30, 18, 'warehouse', 2, r);
     for (let i = 0; i < 6; i++) { const tx = 608 + (i % 3) * 5, ty = 682 + floor(i / 3) * 8; if (clearArea(tx, ty, 2, 2)) addObj('watertank', tx, ty, 0); }
-    scatter('truckH', 650, 670, 36, 40, 3); scatter('barrel', 602, 638, 88, 76, 12); scatter('machine', 640, 680, 46, 30, 3); W.pois.works = { x: 643, y: 632 };
+    scatter('truckH', 650, 670, 36, 40, 3); scatter('barrel', 602, 638, 88, 76, 12); scatter('machine', 640, 680, 46, 30, 3); poi('works', 643, 632);
   }
   // ---- Fort Kessler: army holdouts (tier 3 human base)
   {
+    const { wipe, rectG, setW, mkBuilding, addObj, clearArea, scatter, isRoad, humans, poi } = at(-114, 49);
     const x0 = 852, y0 = 34, x1 = 1104, y1 = 140; wipe(x0, y0, x1 - x0 + 1, y1 - y0 + 1, G.GRAVEL); rectG(x0 + 2, y0 + 2, x1 - x0 - 3, y1 - y0 - 3, G.CONC);
-    for (let x = x0; x <= x1; x++) for (const y of [y0, y1]) if (!dir[y * MW + x]) setW(x, y, WK.WALL, MAT.CONC); for (let y = y0; y <= y1; y++) for (const x of [x0, x1]) setW(x, y, WK.WALL, MAT.CONC);
+    for (let x = x0; x <= x1; x++) for (const y of [y0, y1]) if (!isRoad(x, y)) setW(x, y, WK.WALL, MAT.CONC); for (let y = y0; y <= y1; y++) for (const x of [x0, x1]) setW(x, y, WK.WALL, MAT.CONC);
     for (const [bx, by, bw, bh, t, sd] of [[862, 44, 30, 14, 'barracks', 2], [900, 44, 30, 14, 'barracks', 2], [862, 70, 30, 14, 'barracks', 2], [962, 42, 34, 20, 'command', 2], [1006, 42, 26, 18, 'armory', 2], [1042, 44, 50, 26, 'hangar', 2], [1044, 100, 44, 26, 'hangar', 0], [900, 72, 24, 14, 'garage', 2]]) { const b = mkBuilding(bx, by, bw, bh, t, sd, r, { doorKind: WK.DOOR }); b.base = 'soldier'; }
     rectG(975, 96, 22, 22, G.PARK); addObj('heli', 983, 104, 0);
     for (const [tx, ty] of [[x0 + 2, y0 + 2], [x1 - 4, y0 + 2], [x0 + 2, y1 - 4], [x1 - 4, y1 - 4], [938, y1 - 4], [952, y1 - 4]]) if (clearArea(tx, ty, 2, 2)) addObj('watchtower', tx, ty, 0);
     scatter('sandbag', 934, 128, 26, 8, 6); scatter('jersey', 936, 143, 20, 3, 4); scatter('truckH', 860, 96, 100, 30, 6, 2); scatter('milcrate', x0 + 4, y0 + 4, x1 - x0 - 8, y1 - y0 - 8, 16); scatter('fuel', x0 + 4, y0 + 4, x1 - x0 - 8, y1 - y0 - 8, 8); scatter('floodlight', x0 + 4, y0 + 4, x1 - x0 - 8, y1 - y0 - 8, 8); scatter('supply', 960, 70, 80, 24, 3); scatter('barrel', x0 + 4, y0 + 4, x1 - x0 - 8, y1 - y0 - 8, 12);
-    W.humans.push({ kind: 'soldier', tier: 3, x0: x0 + 1, y0: y0 + 1, x1: x1 - 1, y1: y1 - 1, n: 18, name: 'Fort Kessler' }); W.pois.base = { x: 946, y: 146 };
+    humans({ kind: 'soldier', tier: 3, x0: x0 + 1, y0: y0 + 1, x1: x1 - 1, y1: y1 - 1, n: 18, name: 'Fort Kessler' }); poi('base', 946, 146);
   }
   // ---- Meridian Labs, sealed and overrun
   {
+    const L = blockRect(13, 36), ldy = L.y0 - 650, { wipe, setW, mkBuilding, scatter, isRoad, poi } = at(L.x0 + 19 - 940, ldy);
     const x0 = 940, y0 = 650, x1 = 1062, y1 = 716; wipe(x0, y0, x1 - x0 + 1, y1 - y0 + 1, G.CONC);
-    for (let x = x0; x <= x1; x++) for (const y of [y0, y1]) if (!dir[y * MW + x] && !(y === y0 && abs(x - 1003) < 3)) setW(x, y, WK.WALL, MAT.CONC); for (let y = y0; y <= y1; y++) for (const x of [x0, x1]) setW(x, y, WK.WALL, MAT.CONC);
-    const b = mkBuilding(964, 664, 76, 40, 'lab', 0, r, { doorKind: WK.DOOR, lock: 2 }); if (b.front) { b.front.lock = 2; b.front.hp = 600; path(b.front.ox, b.front.oy, b.front.ox, y0 + 1, G.PAD); }
+    for (let x = x0; x <= x1; x++) for (const y of [y0, y1]) if (!isRoad(x, y) && !(y === y0 && abs(x - 1003) < 3)) setW(x, y, WK.WALL, MAT.CONC); for (let y = y0; y <= y1; y++) for (const x of [x0, x1]) setW(x, y, WK.WALL, MAT.CONC);
+    const b = mkBuilding(964, 664, 76, 40, 'lab', 0, r, { doorKind: WK.DOOR, lock: 2 }); if (b.front) { b.front.lock = 2; b.front.hp = 600; path(b.front.ox, b.front.oy, b.front.ox, y0 + 1 + ldy, G.PAD); }
     scatter('truckH', x0 + 3, y0 + 3, x1 - x0 - 8, 9, 3, 2); scatter('jersey', 992, y0 + 2, 24, 4, 4); scatter('floodlight', x0 + 3, y0 + 3, x1 - x0 - 6, y1 - y0 - 6, 6); scatter('milcrate', x0 + 3, y0 + 3, x1 - x0 - 6, y1 - y0 - 6, 6); scatter('hospbed', x0 + 3, y0 + 3, 18, 40, 3); scatter('tent', x0 + 3, y0 + 3, 20, 50, 3);
-    W.pois.lab = { x: 1003, y: y0 - 2 };
+    poi('lab', 1003, y0 - 2);
   }
 }
 function genNature(r, dir, clearArea) {
@@ -122,7 +143,7 @@ function genStreets(r, dir, roads, clearArea) {
       }
     }
   }
-  // road blocks at the river bridges and quarantine gates: staggered, always leaving a way through
+  // road blocks at the river bridges: staggered, always leaving a way through
   const block = (x, y, w, heavy) => { for (let k = 0; k < 3; k++) { const bx = x + k * 4, by = y + (k & 1 ? w - 3 : 0); for (let j = 0; j < 3; j++) if (free(bx, by + j, 2, 1) && (j < 2 || heavy)) addObj(j === 1 && heavy ? 'sandbag' : 'jersey', bx, by + j, 0); } };
-  for (const ry of [HWY, 150, 620]) { const w = ry === HWY ? HWY_W : 5; block(riverX(ry) - 16, ry, w, false); block(QWALL - 18, ry, w, true); block(QWALL + 6, ry, w, true); for (const sx of [QWALL - 4, QWALL + 3]) for (const sy of [ry - 2, ry + w + 1]) if (clearArea(sx, sy, 1, 1)) addObj('floodlight', sx, sy, 0); addObj('sign', QWALL - 8, ry - 2, 1); }
+  for (const rd of roads) if (rd.horiz && rd.x0 < riverX(rd.y0) - 20 && rd.x1 > riverX(rd.y0) + 20) { const ry = rd.y0; block(riverX(ry) - 16, ry, 5, zoneAt(riverX(ry), ry) > 2); if (clearArea(riverX(ry) - 6, ry - 2, 1, 1)) addObj('sign', riverX(ry) - 6, ry - 2, 1); }
 }
