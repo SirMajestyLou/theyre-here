@@ -43,6 +43,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #hud .tr{position:absolute;right:calc(8px + var(--sar));top:calc(8px + var(--sat));text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
 #mm{width:clamp(72px,17vmin,112px);height:clamp(72px,17vmin,112px);border:2px solid #000;box-shadow:0 0 0 1px var(--ln);background:#000;image-rendering:pixelated;display:block}
 #clock{font:600 11px/12px Pix,monospace;text-shadow:1px 1px 0 #000}#zone{font-size:.78em;color:var(--dim);text-shadow:1px 1px 0 #000}
+#home{display:flex;align-items:center;gap:5px;background:#141116cc;border:1px solid #7fe07a88;padding:3px 7px 3px 5px;font:600 11px/1 Pix,monospace;color:#7fe07a;text-shadow:1px 1px 0 #000}#home.hide{display:none}#home b{color:#e6dfd0}
+#home i{width:0;height:0;border-left:11px solid #7fe07a;border-top:6px solid transparent;border-bottom:6px solid transparent;display:block;transform-origin:50% 50%}
 #cash{font-weight:700;text-shadow:1px 1px 0 #000;font-size:.95em}#cash small{color:var(--dim);font-weight:500;font-size:.8em;display:block}
 .coin{white-space:nowrap}.coin i{display:inline-block;width:.72em;height:.72em;margin:0 .18em 0 .4em;vertical-align:-.03em;border:1px solid #000}.coin i:first-child{margin-left:0}
 .coin .cg{background:#ecb832;border-radius:50%;box-shadow:inset -1px -1px 0 #a87a14}.coin .cs{background:#c8d0d8;border-radius:50%;box-shadow:inset -1px -1px 0 #7c8791}.coin .cc{background:#6fae62;width:.95em;height:.6em;box-shadow:inset -1px -1px 0 #3f7038}
@@ -82,7 +84,7 @@ body.touch .qb u,body.touch .kh{display:none}
 .stick{position:fixed;border:2px solid #e6dfd055;border-radius:50%;background:#14111633;pointer-events:none;display:none;z-index:3}
 .stick .knob{position:absolute;left:28%;top:28%;width:44%;height:44%;border-radius:50%;background:#e6dfd066;border:2px solid #000}
 .tb{position:absolute;border-radius:50%;background:#141116aa;border:2px solid #e6dfd066;color:#e6dfd0;font:600 calc(10px*var(--cs))/1 Pix,monospace;display:none;align-items:center;justify-content:center;opacity:var(--ca);width:calc(46px*var(--cs));height:calc(46px*var(--cs))}
-body.touch .tb{display:flex}.tb.on{background:#c2a03a99;border-color:#f0dc8c}.tb:active{background:#e6dfd055}
+body.touch .tb{display:flex}.tb.on{background:#c2a03a99;border-color:#f0dc8c}.tb:active,.tb.hit{background:#e6dfd055}
 #hud{--fb:calc(30px + var(--sab))}
 #tFire{right:calc(18px + var(--sar));bottom:var(--fb);width:calc(74px*var(--cs));height:calc(74px*var(--cs));border-color:#d8604a;background:#7a1c1466;font-size:calc(13px*var(--cs))}
 #tFire.on{background:#d8604a99}
@@ -140,9 +142,11 @@ kbd{font:600 10px Pix,monospace;background:#141116;border:1px solid #4a424d;padd
 #title h1{margin:0;font:600 clamp(40px,13vmin,120px)/.9 Pix,monospace;color:#e8d9b0;text-shadow:4px 4px 0 #000,0 0 50px #b5482f99;letter-spacing:.03em}
 #title .sub{color:#c8a39a;font-weight:700;letter-spacing:.24em;text-transform:uppercase;font-size:clamp(10px,2.2vmin,14px);margin-bottom:14px}
 #title .btn{width:min(280px,80vw);min-height:44px;font-size:1em}#title .foot{position:absolute;bottom:calc(10px + var(--sab));left:0;right:0;color:#6c6470;font-size:.78em}
-#mapwrap{position:relative;line-height:0;background:#000;border:1px solid #000}#mapwrap{width:min(100%,calc(100vh - 150px));margin:0 auto}#mapc{width:100%;height:auto;image-rendering:pixelated;display:block}
-#mapwrap span{position:absolute;transform:translate(-50%,-50%);font:600 9px/1 Pix,monospace;color:#f0e8d0;text-shadow:1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;white-space:nowrap;pointer-events:none}
-#mapwrap span.z{color:#ffffff66;font-size:13px;letter-spacing:.2em}#mapwrap span.q{color:#f6c84a}#mapwrap span.me{color:#7fe07a;font-size:12px}
+.mapwin{width:min(1100px,100%)}.mapwin .body{padding:8px}
+#mapwrap{position:relative;line-height:0;background:#000;border:1px solid #000}#mapc{width:100%;height:calc(100vh - 190px - var(--sat) - var(--sab));min-height:170px;display:block;touch-action:none;cursor:grab}
+.mapbtns{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:5px}.mapbtns .sb{min-width:44px;min-height:38px;background:#141116dd}
+.mapleg{display:flex;flex-wrap:wrap;gap:3px 12px;margin-top:6px;font-size:.8em;line-height:1.2}.mapleg i{display:inline-block;width:10px;height:10px;margin-right:4px;border:1px solid #000;vertical-align:-1px}
+@media (max-height:480px){#mapc{height:calc(100vh - 128px - var(--sat) - var(--sab))}.mapwin header{padding-top:4px;padding-bottom:4px}}
 .qcard{background:#141116;border:1px solid #000;box-shadow:0 0 0 1px #2e2931;padding:8px 10px;margin-bottom:6px}.qcard .n{font-weight:700;color:#e8d9b0}.qcard small{color:var(--dim)}.qcard .pay{font-weight:700;margin-top:3px}
 .prog{height:5px;background:#000;margin:5px 0}.prog i{display:block;height:100%;background:var(--acc)}
 </style>
@@ -2158,7 +2162,7 @@ function pollInput(dt) {
 }
 
 // ===================================================================== simulation helpers: doors, noise, paths, bullets, effects
-const PL = { x: 0, y: 0, ang: 0, frame: 0, moving: false, sprint: false, sneak: false, flash: false, fireCd: 0, reloadT: 0, reloadTot: 0, swing: 0, swingHit: false, act: null, hurtT: 0, lastHurt: 99, kick: 0, stepD: 0, noise: 0, inB: 0, staDelay: 0, tx: 0, ty: 0, safe: false, atShelter: false, seenBy: 0, throwCd: 0 };
+const PL = { autoD: [], x: 0, y: 0, ang: 0, frame: 0, moving: false, sprint: false, sneak: false, flash: false, fireCd: 0, reloadT: 0, reloadTot: 0, swing: 0, swingHit: false, act: null, hurtT: 0, lastHurt: 99, kick: 0, stepD: 0, noise: 0, inB: 0, staDelay: 0, tx: 0, ty: 0, safe: false, atShelter: false, seenBy: 0, throwCd: 0 };
 const ZS = [], HS = [], FX = [], TR = [], NR = [], PJ = [], FIRES = [], DECOYS = [], ALARMS = [], CORPSES = [], DROPS = [], DL = [], NUMS = [], MARKS = [];
 const CAM = { x: 0, y: 0, shake: 0, sx: 0, sy: 0 };
 const pxSolid = (x, y, m) => { const tx = x >> 4, ty = y >> 4; return (tx < 0 || ty < 0 || tx >= MW || ty >= MH) ? 7 & m : W.col[ty * MW + tx] & m; };
@@ -2754,7 +2758,7 @@ function interact() {
     else if (d.alarm && !o.alarmDone && hash2(o.id, GS.day * 31 + 7) % 100 < 13) { o.alarmDone = true; startAlarm(o); }
   }
   else if (t.type === 'unlock') { takeItem('key' + t.tier); GS.unlocked.push([t.ty * MW + t.tx, GS.day]); setTimeout(saveGame, 0); sfx('key', t.tx * T + 8, t.ty * T + 8); openDoor(t.tx, t.ty, true); toast(ITEMS['key' + t.tier].name + ' used', 'good'); bus.emit('unlock', t); bus.emit('loadout'); }
-  else if (t.type === 'open') openDoor(t.tx, t.ty);
+  else if (t.type === 'open') { if (openDoor(t.tx, t.ty)) PL.autoD.push(t.ty * MW + t.tx); }
   else if (t.type === 'close') { if (!closeDoor(t.tx, t.ty)) sfx('deny'); }
   else if (t.type === 'bed') UI.show('sleep');
   else if (t.type === 'stash') UI.show('stash');
@@ -2796,6 +2800,7 @@ function updatePlayer(dt) {
   let sp = PL.sprint ? 106 : PL.sneak ? 36 : 66; sp *= (wd.slow || 1); if (W.wal[ti] === WK.WINDOW_B) sp *= .42; if (p.inf >= 60) sp *= .92; if (p.hun <= 0 || p.thi <= 0) sp *= .9; if (PL.reloadT > 0 || PL.swing > 0) sp *= .82; if (PL.slowT > 0) { PL.slowT -= dt; sp *= .7; }
   if (PL.moving) {
     const vx = mx * sp * dt * (IN.touch ? 1 : 1), vy = my * sp * dt; let moved = 0;
+    { const l = hypot(mx, my) || 1; bump(PL.x + mx / l * 13, PL.y + my / l * 13); }   // a door ahead swings open before you reach it
     if (!boxHit(PL.x + vx, PL.y, 4, 1)) { PL.x += vx; moved += abs(vx); } else bump(PL.x + sign(vx) * 6, PL.y);
     if (!boxHit(PL.x, PL.y + vy, 4, 1)) { PL.y += vy; moved += abs(vy); } else bump(PL.x, PL.y + sign(vy) * 6);
     if (moved > .01) {
@@ -2830,7 +2835,10 @@ function updatePlayer(dt) {
   // where am I
   const bid = W.bld[ti]; PL.inB = bid; const S = W.shelter, wasSafe = PL.safe; PL.safe = bid === S.bunker.id; PL.atShelter = inShelter(PL.x, PL.y);
   if (PL.safe && !wasSafe) { if (GS.cash > 0) { GS.bank += GS.cash; toast('Banked ' + money(GS.cash), 'good'); sfx('cash'); GS.cash = 0; } bus.emit('home'); saveGame(); }
-  GATET -= dt; if (GATET <= 0) { GATET = .2; for (const q of S.gates) { const d = hypot(PL.x - q.x, PL.y - q.y); if (d < 44) gateSet(true, q); else if (d > 60 && q.open && !ZS.some(z => abs(z.x - q.x) < 22 && abs(z.y - q.y) < 22)) gateSet(false, q); } }
+  GATET -= dt; if (GATET <= 0) { GATET = .2;
+    // doors you came through shut behind you once you are clear of them
+    for (let n = PL.autoD.length - 1; n >= 0; n--) { const i = PL.autoD[n], tx = i % MW, ty = floor(i / MW); if (W.wal[i] !== WK.DOOR_O) { PL.autoD.splice(n, 1); continue; } const d = hypot(PL.x - (tx * T + 8), PL.y - (ty * T + 8)); if (d > 30 && (closeDoor(tx, ty) || d > 260)) PL.autoD.splice(n, 1); }
+    for (const q of S.gates) { const d = hypot(PL.x - q.x, PL.y - q.y); if (d < 44) gateSet(true, q); else if (d > 60 && q.open && !ZS.some(z => abs(z.x - q.x) < 22 && abs(z.y - q.y) < 22)) gateSet(false, q); } }
   const far = hypot(PL.x - S.spawn.x, PL.y - S.spawn.y) / T; if (far > GS.stats.far) GS.stats.far = round(far);
   // body
   const dry = PL.sprint ? 1.7 : 1; p.hun = max(0, p.hun - .082 * dt); p.thi = max(0, p.thi - .105 * dt * dry);
@@ -2842,7 +2850,7 @@ function updatePlayer(dt) {
 }
 function bump(x, y) {
   const tx = tileOf(x), ty = tileOf(y); if (!inMap(tx, ty)) return; const i = ty * MW + tx, k = W.wal[i];
-  if (k === WK.DOOR) { const dr = W.doors.get(i); if (doorLocked(dr)) { if (!PL.lockT || GS.t - PL.lockT > 1.2) { PL.lockT = GS.t; sfx('locked', x, y); } } else openDoor(tx, ty); }
+  if (k === WK.DOOR) { const dr = W.doors.get(i); if (doorLocked(dr)) { if (!PL.lockT || GS.t - PL.lockT > 1.2) { PL.lockT = GS.t; sfx('locked', x, y); } } else if (openDoor(tx, ty)) PL.autoD.push(i); }
 }
 function aimAssist(ang, range) {
   if (!IN.touch || !CFG.aimAssist) return ang; let best = null, bd = .3;
@@ -3068,7 +3076,7 @@ UI.build = function () {
   <div id="noise"><span>NOISE</span><div class="bar"><i></i></div><span id="seen"></span></div>
   <div id="qtrack"></div>
  </div>
- <div class="tr pe"><canvas id="mm" width="96" height="96" data-act="map"></canvas><div id="clock" class="px"></div><div id="zone"></div><div id="cash"></div>
+ <div class="tr pe"><canvas id="mm" width="96" height="96" data-act="map"></canvas><div id="clock" class="px"></div><div id="zone"></div><div id="home" class="hide" data-act="map"><i></i><span>HOME</span><b></b></div><div id="cash"></div>
   <div class="tbtns"><button class="sb" data-act="inv">BAG</button><button class="sb" data-act="map">MAP</button><button class="sb" data-act="esc">II</button></div></div>
  <div id="wpn" class="pe"><div id="wcard" data-act="next" data-tipk="w"><img alt=""><div><div id="wname"></div><div id="wammo"></div><div id="wrel"></div></div></div><div id="slots">${CLS.map((c, i) => `<button data-act="slot" data-c="${c}" data-tipk="slot:${c}">${i + 1}<i></i></button>`).join('')}</div></div>
  <div id="quick" class="pe">${[['heal', 'Q'], ['eat', 'Z'], ['drink', 'X'], ['throw', 'G']].map(([a, k]) => `<button class="qb" id="q_${a}" data-act="q_${a}" data-tipk="q:${a}"><u>${k}</u><img alt=""><b></b></button>`).join('')}<button class="qb tx" id="q_flash" data-act="q_flash"><u>F</u>LIGHT</button><button class="qb tx kh" id="q_sneak" data-act="q_sneak"><u>C</u>SNEAK</button></div>
@@ -3078,7 +3086,7 @@ UI.build = function () {
  <div id="toasts"></div><div id="picks"></div><div id="banner"><h2></h2><p></p></div><div id="fps"></div>
 </div>
 <div id="title" class="pe hide"></div><div id="panel" class="pe hide"></div><div id="tip" class="detail hide"></div><div id="fade"></div>`;
-  UI.$ = {}; for (const id of ['hud', 'bHp', 'bSta', 'bHun', 'bThi', 'bInf', 'mHun', 'mThi', 'mInf', 'noise', 'seen', 'qtrack', 'mm', 'clock', 'zone', 'cash', 'wcard', 'wname', 'wammo', 'wrel', 'slots', 'prompt', 'act', 'toasts', 'picks', 'banner', 'fps', 'title', 'panel', 'fade', 'vig', 'tFire', 'tRun', 'tSnk', 'q_flash', 'q_sneak', 'quick']) UI.$[id] = document.getElementById(id);
+  UI.$ = {}; for (const id of ['hud', 'bHp', 'bSta', 'bHun', 'bThi', 'bInf', 'mHun', 'mThi', 'mInf', 'noise', 'seen', 'qtrack', 'mm', 'clock', 'zone', 'cash', 'wcard', 'wname', 'wammo', 'wrel', 'slots', 'prompt', 'act', 'toasts', 'picks', 'banner', 'fps', 'home', 'title', 'panel', 'fade', 'vig', 'tFire', 'tRun', 'tSnk', 'q_flash', 'q_sneak', 'quick']) UI.$[id] = document.getElementById(id);
   $ui.addEventListener('click', e => { if (UI.tipHeld) { UI.tipHeld = false; e.preventDefault(); return; } const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; AU.init(); UI.act(el.dataset.act, el.dataset, el); });
   // item details: hover with a mouse, press and hold with a finger (a hold shows the details instead of using the item)
   const tipEl = document.getElementById('tip'); let holdT = 0, hx = 0, hy = 0;
@@ -3090,6 +3098,10 @@ UI.build = function () {
   $ui.addEventListener('touchstart', e => { const el = e.target.closest('[data-tip],[data-tipk]'); clearTimeout(holdT); UI.tipHeld = false; if (!el) { UI.tipHide(); return; } const t = e.changedTouches[0]; hx = t.clientX; hy = t.clientY; holdT = setTimeout(() => { const r = el.getBoundingClientRect(); if (document.body.contains(el) && UI.tipShow(el, r.left + r.width / 2, r.top)) { UI.tipHeld = true; vib(15); } }, 380); }, { passive: true });
   $ui.addEventListener('touchmove', e => { const t = e.changedTouches[0]; if (hypot(t.clientX - hx, t.clientY - hy) > 12) { clearTimeout(holdT); if (UI.tipHeld) { UI.tipHide(); } } }, { passive: true });
   const tend = () => { clearTimeout(holdT); if (UI.tipHeld) { UI.tipHide(); setTimeout(() => { UI.tipHeld = false; }, 350); } }; $ui.addEventListener('touchend', tend); $ui.addEventListener('touchcancel', tend);
+  // iOS sends no click for a tap made while another finger is down, so HUD buttons answer the touch directly
+  let hudEl = null, hudX = 0, hudY = 0;
+  UI.$.hud.addEventListener('touchstart', e => { const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; const t = e.changedTouches[0]; if (el.classList.contains('tb')) { e.preventDefault(); AU.init(); el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 140); UI.act(el.dataset.act, el.dataset, el); hudEl = null; } else { hudEl = el; hudX = t.clientX; hudY = t.clientY; } }, { passive: false });
+  UI.$.hud.addEventListener('touchend', e => { const el = hudEl; hudEl = null; if (!el) return; const t = e.changedTouches[0]; e.preventDefault(); if (UI.tipHeld || hypot(t.clientX - hudX, t.clientY - hudY) > 24 || !document.body.contains(el) || el.disabled) return; AU.init(); UI.act(el.dataset.act, el.dataset, el); }, { passive: false });
   $ui.addEventListener('input', e => { const el = e.target; if (el.dataset && el.dataset.cfg) UI.setCfg(el.dataset.cfg, el.type === 'range' ? +el.value : el.value, true); });
   $ui.addEventListener('change', e => { const el = e.target; if (el.dataset && el.dataset.cfg) UI.setCfg(el.dataset.cfg, el.type === 'range' ? +el.value : isNaN(+el.value) ? el.value : +el.value); });
   // the fire button is also the aim stick: drag it to aim without shooting, tap it to shoot
@@ -3131,6 +3143,7 @@ UI.hud = function (dt) {
   E.mHun.classList.toggle('warn', p.hun < 20); E.mThi.classList.toggle('warn', p.thi < 20); E.mInf.classList.toggle('hide', p.inf < 1); E.mInf.classList.toggle('warn', p.inf >= 60);
   barW(E.noise.children[1], min(100, PL.noise / 4.2)); setT(E.seen, PL.seenBy ? '! ' + PL.seenBy : PL.sneak ? 'SNEAK' : '');
   setT(E.clock, 'DAY ' + GS.day + ' · ' + clockStr()); const zn = PL.safe ? 'Bunker (safe)' : PL.atShelter ? 'Shelter' : ZONEN[zoneAt(PL.tx, PL.ty)]; setT(E.zone, SIEGE.on ? '<span class="bad">UNDER ATTACK · ' + (SIEGE.left + (SIEGE.alive || 0)) + ' left</span>' : zn);
+  { const hm = W.pois.shelter, dx = hm.x * T - PL.x, dy = hm.y * T - PL.y, away = !PL.atShelter; if (UI.last.homeOn !== away) { UI.last.homeOn = away; E.home.classList.toggle('hide', !away); } if (away) { const a = round(atan2(dy, dx) * 180 / PI / 3) * 3, m = round(hypot(dx, dy) / T); if (UI.last.homeA !== a) { UI.last.homeA = a; E.home.firstChild.style.transform = 'rotate(' + a + 'deg)'; } setT(E.home.lastChild, m + ' m'); } }
   setT(E.cash, moneyH(GS.cash) + '<small>carried · bank ' + money(GS.bank) + '</small>');
   const t = PL.target, pr = E.prompt; if (t && !PL.act) { pr.classList.remove('hide'); pr.classList.toggle('no', !t.ok); setT(pr, KH('E') + esc(t.label) + (t.ok ? '' : '<small>' + esc(t.need) + '</small>')); } else pr.classList.add('hide');
   UI.hudLoadout(); UI.minimap();
@@ -3151,22 +3164,65 @@ UI.hudLoadout = function () {
 bus.on('loadout', () => { UI.last.lo = null; });
 // ---- map
 let MAPC = null;
+const MAPS = 2;   // tiles per map pixel
+const MAPCOL = { home: [127, 224, 122], live: [196, 160, 112], food: [226, 150, 62], med: [84, 196, 178], guns: [214, 84, 74], bank: [232, 200, 78], work: [150, 152, 172], civic: [176, 146, 200] };
+const MAPKIND = { bunker: 'home', house: 'live', shack: 'live', cabin: 'live', apartment: 'live', den: 'live', grocery: 'food', diner: 'food', station: 'food', pharmacy: 'med', hospital: 'med', lab: 'med', gunshop: 'guns', police: 'guns', armory: 'guns', barracks: 'guns', command: 'guns', hangar: 'guns', bank: 'bank' };
+const MAPLEG = [['live', 'Homes'], ['food', 'Food'], ['med', 'Medical'], ['guns', 'Guns'], ['bank', 'Banks'], ['work', 'Workshops'], ['civic', 'Offices, shops']];
 function buildMapImage() {
-  const w = MW >> 2, h = MH >> 2; MAPC = cv(w, h); const im = MAPC.g.createImageData(w, h), d = new Uint32Array(im.data.buffer), pal = [];
-  for (let t = 0; t < 32; t++) { let r = 0, g = 0, b = 0; for (let k = 0; k < 24; k++) { const c = groundColor(t, 37 * k + 5, 53 * k + 11); r += c & 255; g += c >> 8 & 255; b += c >> 16 & 255; } pal[t] = [r / 24, g / 24, b / 24]; }
+  const w = MW / MAPS, h = MH / MAPS; MAPC = cv(w, h); const im = MAPC.g.createImageData(w, h), d = new Uint32Array(im.data.buffer);
+  // flat, well separated colours: pale streets, dark ground, bright buildings coloured by what is inside
+  const gc = []; for (let t = 0; t < 32; t++) gc[t] = [58, 52, 44];
+  gc[G.GRASS] = [58, 70, 44]; gc[G.DIRT] = [70, 58, 44]; gc[G.FOREST] = [30, 48, 32]; gc[G.WATER] = [52, 104, 150]; gc[G.FIELD] = [112, 98, 52]; gc[G.CROP] = [98, 110, 50]; gc[G.GRAVEL] = [92, 86, 78]; gc[G.CONC] = [96, 94, 92]; gc[G.PARK] = [104, 102, 100]; gc[G.PAD] = [92, 86, 78];
+  for (const t of [G.ROAD, G.ROADH, G.ROADV, G.CROSSH, G.CROSSV]) gc[t] = [150, 146, 138]; gc[G.WALK] = [112, 108, 102];
+  const work = { hardware: 1, garage: 1, warehouse: 1, factory: 1, barn: 1 };
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    let r = 0, g = 0, b = 0, n = 0, wall = 0, bld = 0;
-    for (let j = 0; j < 4; j += 1) for (let i = 0; i < 4; i += 1) { const k = (y * 4 + j) * MW + x * 4 + i, c = pal[W.gnd[k]]; if (W.bld[k]) bld++; else if (SOLIDW[W.wal[k]] || W.wal[k] >= WK.FENCE) wall++; r += c[0]; g += c[1]; b += c[2]; n++; }
-    let c = [r / n, g / n, b / n]; if (bld > 5) c = [74, 66, 62]; else if (wall > 1) c = [40, 36, 40]; else c = mix(c, [20, 17, 22], .12);
+    let bid = 0, wall = 0; const k0 = y * MAPS * MW + x * MAPS;
+    for (let j = 0; j < MAPS; j++) for (let i = 0; i < MAPS; i++) { const k = k0 + j * MW + i; if (W.bld[k]) bid = W.bld[k]; else if (SOLIDW[W.wal[k]] || W.wal[k] >= WK.FENCE) wall++; }
+    let c; if (bid) { const b = W.buildings[bid], t = b ? b.type : ''; c = MAPCOL[MAPKIND[t] || (work[t] ? 'work' : 'civic')]; } else if (wall) c = [24, 20, 24]; else c = gc[W.gnd[k0]];
     d[y * w + x] = u32(c);
   }
   MAPC.g.putImageData(im, 0, 0);
 }
+// the map screen: drag to move, pinch, wheel or the buttons to zoom
+UI.mapV = { x: 0, y: 0, z: 1, set: false };
+UI.mapDraw = function () {
+  const c = document.getElementById('mapc'); if (!c || !MAPC) return; const dpr = min(2, devicePixelRatio || 1), cw = c.clientWidth, ch = c.clientHeight; if (!cw || !ch) return;
+  if (c.width !== round(cw * dpr) || c.height !== round(ch * dpr)) { c.width = round(cw * dpr); c.height = round(ch * dpr); }
+  const V = UI.mapV, zmin = min(cw, ch) / MW, zmax = 5; if (!V.set) { V.set = true; V.x = PL.x / T; V.y = PL.y / T; V.z = max(zmin, min(cw, ch) / 260); }
+  V.z = clamp(V.z, zmin, zmax); const hw = cw / V.z / 2, hh = ch / V.z / 2; V.x = hw * 2 >= MW ? MW / 2 : clamp(V.x, hw, MW - hw); V.y = hh * 2 >= MH ? MH / 2 : clamp(V.y, hh, MH - hh);
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = '#0b090c'; g.fillRect(0, 0, cw, ch);
+  const X = tx => (tx - V.x) * V.z + cw / 2, Y = ty => (ty - V.y) * V.z + ch / 2;
+  g.drawImage(MAPC, 0, 0, MAPC.width, MAPC.height, X(0), Y(0), MW * V.z, MH * V.z);
+  // danger rings
+  const hm = W.pois.shelter; g.setLineDash([6, 6]); g.lineWidth = 1.5;
+  for (const [rad, col] of [[330, '#f6c84a99'], [640, '#e0503ccc']]) { g.strokeStyle = col; g.beginPath(); g.arc(X(864), Y(864), rad * V.z, 0, TAU); g.stroke(); } g.setLineDash([]);
+  const used = [], text = (s, x, y, col, size, force) => { g.font = '600 ' + size + 'px Bar, sans-serif'; const w = g.measureText(s).width, r = [x - w / 2 - 3, y - size / 2 - 3, x + w / 2 + 3, y + size / 2 + 3]; if (r[2] < 0 || r[0] > cw || r[3] < 0 || r[1] > ch) return false; if (!force && used.some(u => r[0] < u[2] && r[2] > u[0] && r[1] < u[3] && r[3] > u[1])) return false; used.push(r); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 3.5; g.strokeStyle = '#0b090cee'; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); return true; };
+  const pin = (x, y, col, r) => { g.fillStyle = '#0b090c'; g.beginPath(); g.arc(x, y, r + 2, 0, TAU); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+  // you: an arrow showing which way you face
+  const px = X(PL.x / T), py = Y(PL.y / T); g.save(); g.translate(px, py); g.rotate(PL.ang); g.fillStyle = '#0b090c'; g.beginPath(); g.moveTo(13, 0); g.lineTo(-9, -9); g.lineTo(-4, 0); g.lineTo(-9, 9); g.closePath(); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(10, 0); g.lineTo(-6, -6); g.lineTo(-2, 0); g.lineTo(-6, 6); g.closePath(); g.fill(); g.restore();
+  used.push([px - 12, py - 12, px + 12, py + 12]); text('YOU', px, py + 20, '#ffffff', 12, true);
+  pin(X(hm.x), Y(hm.y), '#7fe07a', 6); text('HOME', X(hm.x), Y(hm.y) - 15, '#7fe07a', 13, true);
+  for (const q of GS.quests.active) if (q.mark && !questDone(q)) { pin(X(q.mark.x), Y(q.mark.y), '#f6c84a', 5); text(q.title, X(q.mark.x), Y(q.mark.y) + 15, '#f6c84a', 12, false); }
+  for (const k in W.pois) if (POIN[k] && k !== 'shelter') { const p = W.pois[k], x = X(p.x), y = Y(p.y); if (text(POIN[k].replace(/^the /, ''), x, y - 12, '#f0e8d0', 12, false)) pin(x, y, '#f0e8d0', 3); }
+  for (const [s, ty, col] of [['ASHFORD · safer', 864 - 300, '#f6c84a'], ['HARLOW BELT · dangerous', 864 - 610, '#e89a6a'], ['THE DEAD RING · deadly', 864 - 760, '#e0705c']]) text(s, X(864), Y(ty), col, 12, false);
+  const el = document.getElementById('mapinfo'); if (el) { const dd = round(hypot(PL.x / T - hm.x, PL.y / T - hm.y)); el.textContent = PL.atShelter ? 'You are home.' : 'Home is ' + dd + ' m away.'; }
+};
+UI.mapBind = function () {
+  const c = document.getElementById('mapc'); if (!c) return; const V = UI.mapV, pts = new Map(); let pd = 0;
+  const zoom = (f, mx, my) => { const cw = c.clientWidth, ch = c.clientHeight, zmin = min(cw, ch) / MW, z0 = V.z, z1 = clamp(z0 * f, zmin, 5); if (mx === undefined) { mx = cw / 2; my = ch / 2; } const wx = V.x + (mx - cw / 2) / z0, wy = V.y + (my - ch / 2) / z0; V.z = z1; V.x = wx - (mx - cw / 2) / z1; V.y = wy - (my - ch / 2) / z1; UI.mapDraw(); };
+  UI.mapZoom = zoom;
+  c.addEventListener('pointerdown', e => { e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (er) { } pts.set(e.pointerId, [e.clientX, e.clientY]); pd = 0; });
+  c.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) return; e.preventDefault();
+    if (pts.size === 1) { V.x -= (e.clientX - p[0]) / V.z; V.y -= (e.clientY - p[1]) / V.z; p[0] = e.clientX; p[1] = e.clientY; UI.mapDraw(); }
+    else { p[0] = e.clientX; p[1] = e.clientY; const a = [...pts.values()], d = hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]), r = c.getBoundingClientRect(); if (pd > 0 && d > 0) zoom(d / pd, (a[0][0] + a[1][0]) / 2 - r.left, (a[0][1] + a[1][1]) / 2 - r.top); pd = d; } });
+  const up = e => { pts.delete(e.pointerId); pd = 0; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+  c.addEventListener('wheel', e => { e.preventDefault(); const r = c.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.25 : .8, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+};
 UI.minimap = function () {
-  if (!CFG.minimap || !MAPC) return; const c = UI.$.mm, g = c.getContext('2d'), s = 96, sc = 2, px = PL.x / T / 4, py = PL.y / T / 4, half = s / sc / 2;
-  g.imageSmoothingEnabled = false; g.fillStyle = '#0b090c'; g.fillRect(0, 0, s, s); g.drawImage(MAPC, px - half, py - half, half * 2, half * 2, 0, 0, s, s);
+  if (!CFG.minimap || !MAPC) return; const c = UI.$.mm, g = c.getContext('2d'), s = 96, sc = 2, px = PL.x / T / 4, py = PL.y / T / 4, half = s / sc / 2, hm = W.pois.shelter;
+  g.imageSmoothingEnabled = false; g.fillStyle = '#0b090c'; g.fillRect(0, 0, s, s); g.drawImage(MAPC, (px - half) * 4 / MAPS, (py - half) * 4 / MAPS, half * 8 / MAPS, half * 8 / MAPS, 0, 0, s, s);
   const dot = (tx, ty, col, big) => { let x = (tx / 4 - px) * sc + s / 2, y = (ty / 4 - py) * sc + s / 2; const out = x < 3 || y < 3 || x > s - 4 || y > s - 4; x = clamp(x, 3, s - 4); y = clamp(y, 3, s - 4); g.fillStyle = '#000'; g.fillRect(x - 2 - big, y - 2 - big, 5 + big * 2, 5 + big * 2); g.fillStyle = col; g.fillRect(x - 1 - big, y - 1 - big, 3 + big * 2, 3 + big * 2); if (out) { g.fillStyle = '#000'; g.fillRect(x, y, 1, 1); } };
-  dot(95, 356, '#7fe07a', 1); for (const q of GS.quests.active) if (q.mark && !questDone(q)) dot(q.mark.x, q.mark.y, '#f6c84a', 0);
+  dot(hm.x, hm.y, '#7fe07a', 1); for (const q of GS.quests.active) if (q.mark && !questDone(q)) dot(q.mark.x, q.mark.y, '#f6c84a', 0);
   for (const z of ZS) if (z.st === Z_CHASE) { const x = (z.x / T / 4 - px) * sc + s / 2, y = (z.y / T / 4 - py) * sc + s / 2; g.fillStyle = '#e0503c'; g.fillRect(x, y, 2, 2); }
   g.fillStyle = '#000'; g.fillRect(s / 2 - 3, s / 2 - 3, 6, 6); g.fillStyle = '#fff'; g.fillRect(s / 2 - 2, s / 2 - 2, 4, 4); g.fillStyle = '#f6c84a'; g.fillRect(s / 2 - 1 + round(cos(PL.ang) * 4), s / 2 - 1 + round(sin(PL.ang) * 4), 2, 2);
 };
@@ -3176,6 +3232,7 @@ UI.act = function (a, d, el) {
   switch (a) {
     case 'inv': if (UI.playing) UI.panel === 'inv' ? UI.close() : UI.show('inv'); return; case 'map': if (UI.playing) UI.panel === 'map' ? UI.close() : UI.show('map'); return;
     case 'esc': UI.esc(); return; case 'close': sfx('uiBack'); UI.back(); return;
+    case 'mapz': if (UI.mapZoom) UI.mapZoom(+d.f); return; case 'mapgo': { const V = UI.mapV, hm = W.pois.shelter; if (d.w === 'all') { V.z = 0; V.x = MW / 2; V.y = MH / 2; } else { V.x = d.w === 'me' ? PL.x / T : hm.x; V.y = d.w === 'me' ? PL.y / T : hm.y; V.z = max(V.z, 1.6); } UI.mapDraw(); return; }
     case 'next': IN.tap.next = true; return; case 'slot': switchTo(d.c); return; case 'reload': IN.tap.reload = true; return; case 'throw': IN.tap.throw = true; return; case 'interact': IN.tap.interact = true; return;
     case 'q_heal': IN.tap.heal = true; return; case 'q_eat': IN.tap.eat = true; return; case 'q_drink': IN.tap.drink = true; return; case 'q_throw': if (IN.touch) IN.tap.cycleThrow = true; else IN.tap.throw = true; return; case 'q_flash': IN.tap.flash = true; return; case 'q_sneak': IN.tap.sneak = true; return;
   }
@@ -3208,7 +3265,7 @@ UI.act = function (a, d, el) {
 };
 UI.esc = function () { if (!UI.playing) { if (UI.panel) UI.back(); return; } if (GS.dead) return; if (UI.panel) UI.back(); else UI.show('pause'); };
 UI.back = function () { if (UI.from && UI.from !== UI.panel) { const f = UI.from; UI.from = null; UI.show(f === 'title' ? null : f); if (f === 'title') { UI.panel = null; UI.$.panel.classList.add('hide'); UI.title(); } } else UI.close(); };
-UI.show = function (name, arg, from) { if (!name) return; UI.panel = name; UI.arg = arg; UI.sel = null; UI.tab = 0; UI.confirm = null; UI.from = from || null; UI.$.panel.classList.remove('hide'); IN.keys = {}; IN.mouseFire = false; IN.fireBtn = false; if (name === 'board') refreshOffers(false); if (name === 'trade') restock(); UI.render(); stickDraw(); };
+UI.show = function (name, arg, from) { if (!name) return; UI.panel = name; UI.arg = arg; UI.sel = null; UI.tab = 0; UI.confirm = null; UI.from = from || null; UI.$.panel.classList.remove('hide'); IN.keys = {}; IN.mouseFire = false; IN.fireBtn = false; if (name === 'map') UI.mapV.set = false; if (name === 'board') refreshOffers(false); if (name === 'trade') restock(); UI.render(); stickDraw(); };
 UI.close = function () { UI.tipHide(); UI.panel = null; UI.from = null; UI.$.panel.classList.add('hide'); UI.$.panel.innerHTML = ''; IN.tap = {}; stickDraw(); };
 // ---- panel pieces
 const tipOf = it => { UI.tips.push(it); return UI.tips.length - 1; };
@@ -3270,12 +3327,8 @@ const PANELS = {
   },
   sleep() { const night = canSleep(); return `<div class="win nar">${head('BED')}<div class="body"><p>${night ? 'Sleep until morning? You wake rested and healed, but hungry and thirsty. The game is saved.' : 'You are not tired yet. Come back after dark, from 19:00 on. It is ' + clockStr() + ' now.'}</p><p class="dim">The dead do not always let you sleep through the night.</p><div class="btns"><button class="btn pri" data-act="sleep" ${night ? '' : 'disabled'}>Sleep</button><button class="btn" data-act="close">Not yet</button></div></div></div>`; },
   map() {
-    let lab = ''; const pc = (x, y) => `left:${(x / MW * 100).toFixed(2)}%;top:${(y / MH * 100).toFixed(2)}%`;
-    lab += `<span class="z" style="${pc(864, 600)}">ASHFORD</span><span class="z" style="${pc(864, 340)}">HARLOW BELT</span><span class="z" style="${pc(864, 100)}">THE DEAD RING</span>`;
-    for (const k in W.pois) if (POIN[k]) lab += `<span style="${pc(W.pois[k].x, W.pois[k].y)}">${k === 'shelter' ? '⌂ HOME' : '· ' + esc(POIN[k].replace(/^the /, ''))}</span>`;
-    for (const q of GS.quests.active) if (q.mark && !questDone(q)) lab += `<span class="q" style="${pc(q.mark.x, q.mark.y + 9)}">◆ ${esc(q.title)}</span>`;
-    lab += `<span class="me" style="${pc(PL.x / T, PL.y / T)}">●</span>`;
-    return `<div class="win">${head('MAP')}<div class="body"><div id="mapwrap"><canvas id="mapc" width="${MW >> 2}" height="${MH >> 2}"></canvas>${lab}</div><p class="dim" style="font-size:.85em;margin-top:8px">The green dot is you. Home is in the middle. Danger and loot rise the farther out you go, whichever way you walk.</p></div></div>`;
+    const leg = MAPLEG.map(([k, n]) => `<span><i style="background:rgb(${MAPCOL[k].join(',')})"></i>${n}</span>`).join('');
+    return `<div class="win mapwin">${head('MAP')}<div class="body"><div id="mapwrap"><canvas id="mapc"></canvas><div class="mapbtns"><button class="sb" data-act="mapz" data-f="1.5">+</button><button class="sb" data-act="mapz" data-f="0.667">−</button><button class="sb" data-act="mapgo" data-w="me">YOU</button><button class="sb" data-act="mapgo" data-w="home">HOME</button><button class="sb" data-act="mapgo" data-w="all">ALL</button></div></div><div class="mapleg">${leg}</div><p class="dim" style="font-size:.85em;margin:6px 0 0"><b id="mapinfo"></b> Drag to move, pinch or use + and − to zoom. The rings mark where it gets more dangerous.</p></div></div>`;
   },
   pause() { return `<div class="win nar">${head('PAUSED')}<div class="body"><div class="btns" style="flex-direction:column"><button class="btn pri" data-act="resume">Back to it</button><button class="btn" data-act="show" data-p="settings">Settings</button><button class="btn" data-act="show" data-p="help">How to play</button><button class="btn" data-act="quit">Save and quit to title</button></div><p class="dim" style="font-size:.85em">The game saves when you enter the bunker, when you sleep, and every minute.</p></div></div>`; },
   help() {
@@ -3299,7 +3352,7 @@ const PANELS = {
 UI.render = function () {
   if (!UI.panel) return; const P = UI.$.panel, sc = $('.body', P), top = sc ? sc.scrollTop : 0; UI.tips = []; UI.tipHide(); P.innerHTML = PANELS[UI.panel]();
   const nb = $('.body', P); if (nb) nb.scrollTop = top;
-  if (UI.panel === 'map') { const c = document.getElementById('mapc'); if (c && MAPC) c.getContext('2d').drawImage(MAPC, 0, 0); }
+  if (UI.panel === 'map') { UI.mapBind(); UI.mapDraw(); }
 };
 UI.death = function (d) { setTimeout(() => { UI.show('death', d); }, 1400); };
 UI.title = function () {
@@ -3477,7 +3530,7 @@ function loop(t) {
 }
 // keys that open menus must work while the game is paused, so they are read here too
 addEventListener('keydown', e => { if (!UI.panel && UI.playing) return; const k = e.key.toLowerCase(); if (k === 'escape') { IN.tap = {}; UI.esc(); e.preventDefault(); } else if (UI.playing && UI.panel && ((k === 'tab' || k === 'i') && UI.panel === 'inv' || k === 'm' && UI.panel === 'map' || (k === 'e' && ['stash', 'trade', 'bench', 'plot', 'board', 'radio', 'sleep'].includes(UI.panel)))) { IN.tap = {}; UI.close(); e.preventDefault(); } });
-addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250));
+addEventListener('resize', fit); addEventListener('resize', () => { if (UI.panel === 'map') UI.mapDraw(); }); addEventListener('orientationchange', () => setTimeout(fit, 250));
 document.addEventListener('visibilitychange', () => { if (document.hidden && UI.playing && GS && !GS.dead) { saveGame(); cloudPush(true); if (!UI.panel) UI.show('pause'); } });
 addEventListener('pagehide', () => { if (UI.playing && GS && !GS.dead) saveGame(); });
 // ---- boot

@@ -1,5 +1,5 @@
 // ===================================================================== simulation helpers: doors, noise, paths, bullets, effects
-const PL = { x: 0, y: 0, ang: 0, frame: 0, moving: false, sprint: false, sneak: false, flash: false, fireCd: 0, reloadT: 0, reloadTot: 0, swing: 0, swingHit: false, act: null, hurtT: 0, lastHurt: 99, kick: 0, stepD: 0, noise: 0, inB: 0, staDelay: 0, tx: 0, ty: 0, safe: false, atShelter: false, seenBy: 0, throwCd: 0 };
+const PL = { autoD: [], x: 0, y: 0, ang: 0, frame: 0, moving: false, sprint: false, sneak: false, flash: false, fireCd: 0, reloadT: 0, reloadTot: 0, swing: 0, swingHit: false, act: null, hurtT: 0, lastHurt: 99, kick: 0, stepD: 0, noise: 0, inB: 0, staDelay: 0, tx: 0, ty: 0, safe: false, atShelter: false, seenBy: 0, throwCd: 0 };
 const ZS = [], HS = [], FX = [], TR = [], NR = [], PJ = [], FIRES = [], DECOYS = [], ALARMS = [], CORPSES = [], DROPS = [], DL = [], NUMS = [], MARKS = [];
 const CAM = { x: 0, y: 0, shake: 0, sx: 0, sy: 0 };
 const pxSolid = (x, y, m) => { const tx = x >> 4, ty = y >> 4; return (tx < 0 || ty < 0 || tx >= MW || ty >= MH) ? 7 & m : W.col[ty * MW + tx] & m; };

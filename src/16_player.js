@@ -131,7 +131,7 @@ function interact() {
     else if (d.alarm && !o.alarmDone && hash2(o.id, GS.day * 31 + 7) % 100 < 13) { o.alarmDone = true; startAlarm(o); }
   }
   else if (t.type === 'unlock') { takeItem('key' + t.tier); GS.unlocked.push([t.ty * MW + t.tx, GS.day]); setTimeout(saveGame, 0); sfx('key', t.tx * T + 8, t.ty * T + 8); openDoor(t.tx, t.ty, true); toast(ITEMS['key' + t.tier].name + ' used', 'good'); bus.emit('unlock', t); bus.emit('loadout'); }
-  else if (t.type === 'open') openDoor(t.tx, t.ty);
+  else if (t.type === 'open') { if (openDoor(t.tx, t.ty)) PL.autoD.push(t.ty * MW + t.tx); }
   else if (t.type === 'close') { if (!closeDoor(t.tx, t.ty)) sfx('deny'); }
   else if (t.type === 'bed') UI.show('sleep');
   else if (t.type === 'stash') UI.show('stash');
@@ -173,6 +173,7 @@ function updatePlayer(dt) {
   let sp = PL.sprint ? 106 : PL.sneak ? 36 : 66; sp *= (wd.slow || 1); if (W.wal[ti] === WK.WINDOW_B) sp *= .42; if (p.inf >= 60) sp *= .92; if (p.hun <= 0 || p.thi <= 0) sp *= .9; if (PL.reloadT > 0 || PL.swing > 0) sp *= .82; if (PL.slowT > 0) { PL.slowT -= dt; sp *= .7; }
   if (PL.moving) {
     const vx = mx * sp * dt * (IN.touch ? 1 : 1), vy = my * sp * dt; let moved = 0;
+    { const l = hypot(mx, my) || 1; bump(PL.x + mx / l * 13, PL.y + my / l * 13); }   // a door ahead swings open before you reach it
     if (!boxHit(PL.x + vx, PL.y, 4, 1)) { PL.x += vx; moved += abs(vx); } else bump(PL.x + sign(vx) * 6, PL.y);
     if (!boxHit(PL.x, PL.y + vy, 4, 1)) { PL.y += vy; moved += abs(vy); } else bump(PL.x, PL.y + sign(vy) * 6);
     if (moved > .01) {
@@ -207,7 +208,10 @@ function updatePlayer(dt) {
   // where am I
   const bid = W.bld[ti]; PL.inB = bid; const S = W.shelter, wasSafe = PL.safe; PL.safe = bid === S.bunker.id; PL.atShelter = inShelter(PL.x, PL.y);
   if (PL.safe && !wasSafe) { if (GS.cash > 0) { GS.bank += GS.cash; toast('Banked ' + money(GS.cash), 'good'); sfx('cash'); GS.cash = 0; } bus.emit('home'); saveGame(); }
-  GATET -= dt; if (GATET <= 0) { GATET = .2; for (const q of S.gates) { const d = hypot(PL.x - q.x, PL.y - q.y); if (d < 44) gateSet(true, q); else if (d > 60 && q.open && !ZS.some(z => abs(z.x - q.x) < 22 && abs(z.y - q.y) < 22)) gateSet(false, q); } }
+  GATET -= dt; if (GATET <= 0) { GATET = .2;
+    // doors you came through shut behind you once you are clear of them
+    for (let n = PL.autoD.length - 1; n >= 0; n--) { const i = PL.autoD[n], tx = i % MW, ty = floor(i / MW); if (W.wal[i] !== WK.DOOR_O) { PL.autoD.splice(n, 1); continue; } const d = hypot(PL.x - (tx * T + 8), PL.y - (ty * T + 8)); if (d > 30 && (closeDoor(tx, ty) || d > 260)) PL.autoD.splice(n, 1); }
+    for (const q of S.gates) { const d = hypot(PL.x - q.x, PL.y - q.y); if (d < 44) gateSet(true, q); else if (d > 60 && q.open && !ZS.some(z => abs(z.x - q.x) < 22 && abs(z.y - q.y) < 22)) gateSet(false, q); } }
   const far = hypot(PL.x - S.spawn.x, PL.y - S.spawn.y) / T; if (far > GS.stats.far) GS.stats.far = round(far);
   // body
   const dry = PL.sprint ? 1.7 : 1; p.hun = max(0, p.hun - .082 * dt); p.thi = max(0, p.thi - .105 * dt * dry);
@@ -219,7 +223,7 @@ function updatePlayer(dt) {
 }
 function bump(x, y) {
   const tx = tileOf(x), ty = tileOf(y); if (!inMap(tx, ty)) return; const i = ty * MW + tx, k = W.wal[i];
-  if (k === WK.DOOR) { const dr = W.doors.get(i); if (doorLocked(dr)) { if (!PL.lockT || GS.t - PL.lockT > 1.2) { PL.lockT = GS.t; sfx('locked', x, y); } } else openDoor(tx, ty); }
+  if (k === WK.DOOR) { const dr = W.doors.get(i); if (doorLocked(dr)) { if (!PL.lockT || GS.t - PL.lockT > 1.2) { PL.lockT = GS.t; sfx('locked', x, y); } } else if (openDoor(tx, ty)) PL.autoD.push(i); }
 }
 function aimAssist(ang, range) {
   if (!IN.touch || !CFG.aimAssist) return ang; let best = null, bd = .3;

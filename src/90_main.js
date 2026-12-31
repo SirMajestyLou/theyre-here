@@ -117,7 +117,7 @@ function loop(t) {
 }
 // keys that open menus must work while the game is paused, so they are read here too
 addEventListener('keydown', e => { if (!UI.panel && UI.playing) return; const k = e.key.toLowerCase(); if (k === 'escape') { IN.tap = {}; UI.esc(); e.preventDefault(); } else if (UI.playing && UI.panel && ((k === 'tab' || k === 'i') && UI.panel === 'inv' || k === 'm' && UI.panel === 'map' || (k === 'e' && ['stash', 'trade', 'bench', 'plot', 'board', 'radio', 'sleep'].includes(UI.panel)))) { IN.tap = {}; UI.close(); e.preventDefault(); } });
-addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250));
+addEventListener('resize', fit); addEventListener('resize', () => { if (UI.panel === 'map') UI.mapDraw(); }); addEventListener('orientationchange', () => setTimeout(fit, 250));
 document.addEventListener('visibilitychange', () => { if (document.hidden && UI.playing && GS && !GS.dead) { saveGame(); cloudPush(true); if (!UI.panel) UI.show('pause'); } });
 addEventListener('pagehide', () => { if (UI.playing && GS && !GS.dead) saveGame(); });
 // ---- boot
