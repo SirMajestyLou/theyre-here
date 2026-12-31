@@ -37,9 +37,9 @@ function killZombie(z, o, ang) {
   const atHome = inShelter(z.x, z.y, 12);
   if (atHome) { const b = 3 + GS.sh.lvl * 2 + z.T.xp * 2; GS.bank += b; GS.stats.cash += b; dmgNum(z.x, z.y - 30, b, false, '#8ad07a'); }
   const items = [], r = Math.random();
-  if (z.type === 'brute') { items.push({ k: 'c', n: irand(30, 90) * zone }); if (chance(.5)) items.push(mkI(weighted(POOL.val))); }
-  else if (z.type === 'armored' && r < .3) items.push(chance(.5) ? mkI(weighted(POOL.mil)) : { k: 'c', n: irand(15, 50) * zone });
-  else if (r < .075) items.push({ k: 'c', n: irand(3, 16) * zone }); else if (r < .11) items.push(mkI(weighted([['bandage', 4], ['snack', 3], ['water', 3], ['ring', 2], ['key1', 1], ['phone', 2]])));
+  if (z.type === 'brute') { items.push({ k: 'c', n: irand(30, 90) * zone }); if (chance(.5)) items.push(lootI(weighted(POOL.val))); }
+  else if (z.type === 'armored' && r < .3) items.push(chance(.5) ? lootI(weighted(POOL.mil)) : { k: 'c', n: irand(15, 50) * zone });
+  else if (r < .075) items.push({ k: 'c', n: irand(3, 16) * zone }); else if (r < .11) items.push(lootI(weighted([['bandage', 4], ['snack', 3], ['water', 3], ['ring', 2], ['key1', 1], ['phone', 2]])));
   if (items.length) dropBag(z.x, z.y, items);
   bus.emit('kill', { z, type: z.type, melee: !!o.melee, sil: !!o.sil, cls: o.cls, boom: !!o.boom, fire: !!o.fire, turret: o.owner === 't', home: atHome, zone, night: isNight() });
 }

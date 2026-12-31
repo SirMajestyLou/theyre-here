@@ -1700,9 +1700,9 @@ const ITEMS = {
   armor3:  { name: 'Police Vest', type: 'armor', tier: 3, val: 700, desc: 'Blocks 32% of damage.' },
   armor4:  { name: 'Tactical Armor', type: 'armor', tier: 4, val: 1500, desc: 'Blocks 42% of damage.' },
   armor5:  { name: 'Riot Armor', type: 'armor', tier: 5, val: 3200, desc: 'Blocks 52% of damage.' },
-  pack1:   { name: 'School Bag', type: 'pack', tier: 1, val: 90, desc: 'Backpack with 18 slots.' },
-  pack2:   { name: 'Hiking Pack', type: 'pack', tier: 2, val: 320, desc: 'Backpack with 24 slots.' },
-  pack3:   { name: 'Army Rucksack', type: 'pack', tier: 3, val: 900, desc: 'Backpack with 30 slots.' },
+  pack1:   { name: 'School Bag', type: 'value', tier: 1, val: 90, desc: 'No longer needed.' },
+  pack2:   { name: 'Hiking Pack', type: 'value', tier: 2, val: 320, desc: 'No longer needed.' },
+  pack3:   { name: 'Army Rucksack', type: 'value', tier: 3, val: 900, desc: 'No longer needed.' },
   parcel:  { name: 'Sealed Parcel', type: 'quest', val: 0, desc: 'Somebody is waiting for this.' },
   lockbox: { name: 'Stolen Lockbox', type: 'quest', val: 0, desc: 'Bring it back to the board.' },
   sample:  { name: 'Tissue Sample', type: 'quest', val: 0, desc: 'Bring it back to the board.' }
@@ -1721,6 +1721,9 @@ function rollWeapon(tier, luck, melee) {
   const list = []; for (const k in WEAP) { const w = WEAP[k]; if (!w.t || w.t > tier) continue; if (melee === true && w.cls !== 'melee') continue; if (melee === false && w.cls === 'melee') continue; list.push([k, w.w * (w.t === tier ? 1.6 : 1)]); }
   const id = weighted(list), w = WEAP[id]; return mkW(id, rollRarity(luck), !w.nosil && w.cls !== 'melee' && chance(.04 + luck * .02));
 }
+// Everything you find is either something you use or money. The old sell-only finds (rings, watches, circuit boards...)
+// still sit in the loot tables as price tags: when one is rolled, the player gets that much gold, silver or cash instead.
+const lootI = (id, n = 1) => ITEMS[id].type === 'value' ? { k: 'c', n: max(5, round(ITEMS[id].val * SELL_MULT / 5) * 5) * n } : mkI(id, n);
 const POOL = {
   food: [['beans', 5], ['snack', 5], ['mre', 1]], drink: [['water', 5], ['soda', 4]],
   med: [['bandage', 7], ['pills', 3], ['medkit', 1.6], ['antib', 1.6]], medHi: [['medkit', 4], ['antib', 4], ['bandage', 3], ['pills', 2]],
@@ -1728,7 +1731,7 @@ const POOL = {
   valHi: [['necklace', 4], ['chip', 4], ['goldbar', 2.2], ['docs', 2.5], ['watch', 2]],
   tools: [['decoy', 5], ['drill', 2], ['key1', 2.2], ['molotov', 2]], keys: [['key1', 6], ['key2', 2.4], ['key3', .7], ['drill', 3]],
   throw: [['grenade', 3], ['molotov', 4], ['decoy', 4]], mil: [['grenade', 4], ['mre', 4], ['medkit', 2], ['dogtag', 3], ['key2', 1], ['sil', .8]],
-  gear: [['armor1', 5], ['pack1', 5], ['armor2', 2.5], ['pack2', 2], ['armor3', 1]], gearHi: [['armor3', 4], ['armor4', 2.2], ['pack2', 3], ['pack3', 2], ['armor5', .8], ['sil', 2]]
+  gear: [['armor1', 5], ['armor2', 2.5], ['armor3', 1]], gearHi: [['armor3', 4], ['armor4', 2.2], ['armor5', .8], ['sil', 2]]
 };
 // container: empty chance, rolls [min,max], then weighted sources. Sources: pool name, 'cash', 'melee', 'gun', 'weapon'
 const CONT = {
@@ -1756,7 +1759,7 @@ function rollLoot(o) {
     let s = weighted(src); if (lock && s === 'junk') s = 'val'; if (lock >= 2 && s === 'val') s = 'valHi'; if (lock && s === 'gear') s = 'gearHi';
     if (s === 'cash') { let v = round((8 + Math.random() * 26) * (c.cash || 1) * (.9 + zone * .7) * (1 + lock * .8)); const q = Math.random(); if (v >= 60 && q < .45) v = max(100, round(v / 100) * 100); else if (v >= 10 && q < .8) v = round(v / 10) * 10; out.push({ k: 'c', n: v }); }   // gold coins, silver coins or loose cash
     else if (s === 'gun') out.push(rollWeapon(tier, luck, false)); else if (s === 'melee') out.push(rollWeapon(tier, luck, true));
-    else { let id = weighted(POOL[s]); if (zone === 1 && !lock && (id === 'key3' || id === 'goldbar')) id = 'ring'; out.push(mkI(id, (ITEMS[id].type === 'food' || ITEMS[id].type === 'drink') && chance(.3) ? 2 : 1)); }
+    else { let id = weighted(POOL[s]); if (zone === 1 && !lock && (id === 'key3' || id === 'goldbar')) id = 'ring'; out.push(lootI(id, (ITEMS[id].type === 'food' || ITEMS[id].type === 'drink') && chance(.3) ? 2 : 1)); }
   }
   return out;
 }
@@ -1796,7 +1799,7 @@ const TURRET_NEED = [3, 5, 7, 9], TURRET_COST = [600, 1400, 3000, 6000];
 const wallTier = l => l >= 11 ? 3 : l >= 8 ? 2 : l >= 4 ? 1 : 0, WALL_HP = [140, 420, 1000, 1700];
 const stashCap = l => 30 + l * 10;
 const TRADER = {
-  general: { name: 'Mags', title: 'General Store', stock: l => [['beans', 4], ['water', 4], ['snack', 3], ['soda', 3], ['decoy', 3], ['pack1', 1], l >= 4 && ['pack2', 1], l >= 7 && ['pack3', 1], l >= 4 && ['mre', 2], ['molotov', 2]] },
+  general: { name: 'Mags', title: 'General Store', stock: l => [['beans', 4], ['water', 4], ['snack', 3], ['soda', 3], ['decoy', 3], l >= 4 && ['mre', 2], ['molotov', 2]] },
   medic: { name: 'Doc Imani', title: 'Medic', stock: l => [['bandage', 5], ['pills', 3], ['medkit', l >= 4 ? 3 : 1], ['antib', l >= 4 ? 3 : 1]] },
   gunsmith: { name: 'Ortega', title: 'Gunsmith', guns: 1, stock: l => [['armor1', 1], l >= 3 && ['armor2', 1], l >= 5 && ['armor3', 1], l >= 8 && ['armor4', 1], l >= 11 && ['armor5', 1], l >= 3 && ['sil', 1 + (l >= 7 ? 1 : 0)], l >= 2 && ['grenade', 2 + (l >= 6 ? 2 : 0)]] },
   locksmith: { name: 'Wren', title: 'Locksmith', stock: l => [['key1', 3], ['drill', 2], l >= 3 && ['key2', 2], l >= 7 && ['key3', 1]] }
@@ -2027,6 +2030,11 @@ function loadGame() {
     const okIt = it => it && ((it.k === 'w' && WEAP[it.id]) || (it.k === 'i' && ITEMS[it.id] && it.n > 0));
     GS.inv = (GS.inv || []).filter(okIt); GS.stash = (GS.stash || []).filter(okIt); for (const c of CLS) if (GS.eq[c] && !(GS.eq[c].k === 'w' && WEAP[GS.eq[c].id] && WEAP[GS.eq[c].id].cls === c)) GS.eq[c] = null;
     if (!CLS.includes(GS.cur)) GS.cur = 'melee';
+    // sell-only items and backpacks are gone from the game: whatever an older save still holds is paid out as money
+    if (GS.eq.pack) { GS.bank += floor(ITEMS['pack' + GS.eq.pack].val * SELL_MULT); GS.eq.pack = 0; }
+    for (const [list, to] of [[GS.inv, 'cash'], [GS.stash, 'bank']]) for (let i = list.length - 1; i >= 0; i--) { const it = list[i]; if (it.k === 'i' && ITEMS[it.id].type === 'value') { GS[to] += floor(ITEMS[it.id].val * SELL_MULT) * it.n; list.splice(i, 1); } }
+    for (const q of GS.quests.active.concat(GS.quests.offers)) if (q.type === 'fetch' && q.data && ITEMS[q.data.item] && ITEMS[q.data.item].type === 'value') q.dead = 1;
+    GS.quests.active = GS.quests.active.filter(q => !q.dead); GS.quests.offers = GS.quests.offers.filter(q => !q.dead);
     for (const k of ['hp', 'sta', 'hun', 'thi', 'inf', 'x', 'y']) if (!isFinite(GS.p[k])) return false;
     return true;
   } catch (e) { return false; }
@@ -2039,7 +2047,7 @@ const isNight = () => GS.clock >= 21 || GS.clock < 5;
 function clockStr() { const h = floor(GS.clock), m = floor((GS.clock - h) * 60); return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m; }
 
 // ---- inventory. Stacks merge on their own; weapons, armor and packs take a slot each
-const invCap = () => PACKSLOTS[GS.eq.pack] || 12;
+const invCap = () => 9999;   // no bag limit: you can carry everything you find
 function addTo(list, it, cap) {
   // returns how many could not be stored
   if (it.k === 'w') { if (list.length >= cap) return 1; list.push(it); return 0; }
@@ -2418,9 +2426,9 @@ function killZombie(z, o, ang) {
   const atHome = inShelter(z.x, z.y, 12);
   if (atHome) { const b = 3 + GS.sh.lvl * 2 + z.T.xp * 2; GS.bank += b; GS.stats.cash += b; dmgNum(z.x, z.y - 30, b, false, '#8ad07a'); }
   const items = [], r = Math.random();
-  if (z.type === 'brute') { items.push({ k: 'c', n: irand(30, 90) * zone }); if (chance(.5)) items.push(mkI(weighted(POOL.val))); }
-  else if (z.type === 'armored' && r < .3) items.push(chance(.5) ? mkI(weighted(POOL.mil)) : { k: 'c', n: irand(15, 50) * zone });
-  else if (r < .075) items.push({ k: 'c', n: irand(3, 16) * zone }); else if (r < .11) items.push(mkI(weighted([['bandage', 4], ['snack', 3], ['water', 3], ['ring', 2], ['key1', 1], ['phone', 2]])));
+  if (z.type === 'brute') { items.push({ k: 'c', n: irand(30, 90) * zone }); if (chance(.5)) items.push(lootI(weighted(POOL.val))); }
+  else if (z.type === 'armored' && r < .3) items.push(chance(.5) ? lootI(weighted(POOL.mil)) : { k: 'c', n: irand(15, 50) * zone });
+  else if (r < .075) items.push({ k: 'c', n: irand(3, 16) * zone }); else if (r < .11) items.push(lootI(weighted([['bandage', 4], ['snack', 3], ['water', 3], ['ring', 2], ['key1', 1], ['phone', 2]])));
   if (items.length) dropBag(z.x, z.y, items);
   bus.emit('kill', { z, type: z.type, melee: !!o.melee, sil: !!o.sil, cls: o.cls, boom: !!o.boom, fire: !!o.fire, turret: o.owner === 't', home: atHome, zone, night: isNight() });
 }
@@ -2985,7 +2993,7 @@ const QMAKE = {
   quiet: t => { const n = irand(6, 9) + t * 2; return { title: 'Not a sound', desc: 'Kill ' + n + ' of the dead with a blade, a club or a suppressed gun. One loud shot and the count starts over.', goal: n, pay: 200 * t + n * 14 }; },
   night: t => { const n = irand(6, 10) * t; return { title: 'Night shift', desc: 'Kill ' + n + ' of the dead after dark, away from the shelter.', goal: n, pay: 220 * t + n * 12 }; },
   fire: t => { const n = irand(4, 6) + t; return { title: 'Burn it down', desc: 'Kill ' + n + ' of the dead with fire or explosives. Fuel drums count.', goal: n, pay: 260 * t + n * 20 }; },
-  fetch: t => { const [id, n] = pick(t === 1 ? [['beans', 4], ['water', 4], ['bandage', 3], ['snack', 5]] : t === 2 ? [['antib', 2], ['medkit', 2], ['mre', 3], ['chip', 2]] : [['docs', 2], ['medkit', 3], ['antib', 3], ['dogtag', 4]]); return { title: 'Shopping list', desc: 'Bring ' + n + ' × ' + ITEMS[id].name + ' to the board.', goal: n, data: { item: id }, pay: round(invVal(mkI(id)) * n * 1.5 + 50 * t) }; },
+  fetch: t => { const [id, n] = pick(t === 1 ? [['beans', 4], ['water', 4], ['bandage', 3], ['snack', 5]] : t === 2 ? [['antib', 2], ['medkit', 2], ['mre', 3], ['pills', 3]] : [['grenade', 2], ['medkit', 3], ['antib', 3], ['mre', 4]]); return { title: 'Shopping list', desc: 'Bring ' + n + ' × ' + ITEMS[id].name + ' to the board.', goal: n, data: { item: id }, pay: round(invVal(mkI(id)) * n * 1.5 + 50 * t) }; },
   raid: t => { const [c, nm] = pick([['medcab', 'medicine cabinets'], ['register', 'cash registers'], ['fridge', 'fridges'], ['car', 'cars'], ['locker', 'lockers'], ['gunrack', 'gun racks'], ['mail', 'mailboxes']]), n = c === 'gunrack' ? 2 + t : irand(4, 6) + t; return { title: 'Pick them clean', desc: 'Search ' + n + ' ' + nm + ' out there.', goal: n, data: { cont: c }, pay: 110 * t + n * 22 }; },
   scout: t => { const k = pick(poiList(t)), p = W.pois[k]; return { title: 'Eyes on ' + POIN[k].replace(/^the /, ''), desc: 'Get to ' + POIN[k] + ', look around, and come back alive to report.', goal: 1, data: { poi: k }, mark: { x: p.x, y: p.y }, pay: round(120 * t + hypot(p.x - 95, p.y - 356) * 1.3) }; },
   bell: t => { const k = pick(poiList(t)), p = W.pois[k]; return { title: 'Ring the dinner bell', desc: 'Make a loud noise at ' + POIN[k] + ', then hold your ground there for 40 seconds. We need them looking the other way.', goal: 40, data: { poi: k, rung: 0 }, mark: { x: p.x, y: p.y }, pay: round(260 * t + hypot(p.x - 95, p.y - 356) * 1.2) }; },
@@ -3278,17 +3286,17 @@ function itemInfo(it) {
   return `<div class="n">${esc(d.name)}${it.n > 1 ? ' × ' + it.n : ''}</div><small>${esc(d.desc)}</small>${fx.length ? '<small>' + fx.join(' · ') + '</small>' : ''}${d.val ? '<small>Worth ' + money(d.val) + (it.n > 1 ? ' each' : '') + ' · sells for ' + money(floor(d.val * SELL_MULT)) + '</small>' : ''}`;
 }
 const head = (t, extra) => `<header><h2>${t}</h2>${extra || ''}<button class="x" data-act="close">X</button></header>`;
-const loadoutCells = act => CLS.map(c => GS.eq[c] ? cell(GS.eq[c], act, c, UI.sel && UI.sel.src === 'eq' && UI.sel.i === c ? 'sel' : '') : emptyCell(CLSN[c].slice(0, 3).toUpperCase())).join('') + (GS.eq.armor ? cell(mkI('armor' + GS.eq.armor), act, 'armor', UI.sel && UI.sel.i === 'armor' ? 'sel' : '') : emptyCell('ARM')) + (GS.eq.pack ? cell(mkI('pack' + GS.eq.pack), act, 'pack', UI.sel && UI.sel.i === 'pack' ? 'sel' : '') : emptyCell('BAG'));
-const invCells = act => GS.inv.map((it, i) => cell(it, act, i, UI.sel && UI.sel.src === 'inv' && UI.sel.i === i ? 'sel' : '')).join('') + Array(max(0, invCap() - GS.inv.length)).fill(emptyCell()).join('');
+const loadoutCells = act => CLS.map(c => GS.eq[c] ? cell(GS.eq[c], act, c, UI.sel && UI.sel.src === 'eq' && UI.sel.i === c ? 'sel' : '') : emptyCell(CLSN[c].slice(0, 3).toUpperCase())).join('') + (GS.eq.armor ? cell(mkI('armor' + GS.eq.armor), act, 'armor', UI.sel && UI.sel.i === 'armor' ? 'sel' : '') : emptyCell('ARM'));
+const invCells = act => GS.inv.map((it, i) => cell(it, act, i, UI.sel && UI.sel.src === 'inv' && UI.sel.i === i ? 'sel' : '')).join('') + Array(max(2, 12 - GS.inv.length)).fill(emptyCell()).join('');
 const PANELS = {
   inv() {
     const s = UI.sel; let det = '<small class="dim">' + (IN.touch ? 'Tap something to use it. Press and hold to read what it is.' : 'Click something to use it. Hover over it to read what it is.') + '</small>';
     if (s && s.src === 'inv' && GS.inv[s.i]) { const it = GS.inv[s.i], ty = it.k === 'i' ? ITEMS[it.id].type : 'w', verb = ty === 'w' || ty === 'armor' || ty === 'pack' ? 'Equip' : ty === 'food' ? 'Eat' : ty === 'drink' ? 'Drink' : ty === 'med' ? 'Use' : ty === 'mod' ? 'Fit to held gun' : ty === 'throw' ? 'Ready to throw' : ''; det = itemInfo(it) + '<div class="btns">' + (verb ? `<button class="btn pri sm" data-act="use" data-i="${s.i}">${verb}</button>` : '') + `<button class="btn sm" data-act="drop" data-i="${s.i}">Drop${it.k === 'i' && it.n > 1 ? ' one' : ''}</button>` + (it.k === 'i' && it.n > 1 ? `<button class="btn sm" data-act="drop" data-all="1" data-i="${s.i}">Drop all</button>` : '') + '</div>'; }
     else if (s && s.src === 'eq') { const it = s.i === 'armor' ? mkI('armor' + GS.eq.armor) : s.i === 'pack' ? mkI('pack' + GS.eq.pack) : GS.eq[s.i]; if (it && (it.k === 'w' || ITEMS[it.id])) det = itemInfo(it) + `<div class="btns"><button class="btn sm" data-act="uneq" data-i="${s.i}">Put in backpack</button></div>`; }
-    return `<div class="win">${head('BACKPACK', moneyH(GS.cash))}<div class="body"><div class="cols"><div><h3>Carrying now</h3><div class="grid">${loadoutCells('sel" data-src="eq')}</div><div class="btns"><button class="btn gold" data-act="best">Equip best <span class="kh">B</span></button></div><div class="detail">${det}</div></div><div><h3>Backpack ${GS.inv.length} / ${invCap()}</h3><div class="grid">${invCells('sel" data-src="inv')}</div><p class="dim" style="margin-top:8px;font-size:.85em">Die out there and everything on this screen is gone. The stash in the bunker is safe.</p></div></div></div></div>`;
+    return `<div class="win">${head('BACKPACK', moneyH(GS.cash))}<div class="body"><div class="cols"><div><h3>Carrying now</h3><div class="grid">${loadoutCells('sel" data-src="eq')}</div><div class="btns"><button class="btn gold" data-act="best">Equip best <span class="kh">B</span></button></div><div class="detail">${det}</div></div><div><h3>Backpack · no limit</h3><div class="grid">${invCells('sel" data-src="inv')}</div><p class="dim" style="margin-top:8px;font-size:.85em">Die out there and everything on this screen is gone. The stash in the bunker is safe.</p></div></div></div></div>`;
   },
   stash() {
-    return `<div class="win">${head('STASH', moneyH(GS.bank))}<div class="body"><div class="cols"><div><h3>Carrying now (tap to store)</h3><div class="grid">${CLS.map(c => GS.eq[c] ? cell(GS.eq[c], 'st_eq', c) : emptyCell(CLSN[c].slice(0, 3).toUpperCase())).join('')}</div><h3 style="margin-top:10px">Backpack ${GS.inv.length} / ${invCap()} (tap to store)</h3><div class="grid">${invCells('st_in')}</div><div class="btns"><button class="btn" data-act="st_loot">Store loot</button><button class="btn" data-act="st_all">Store everything</button><button class="btn gold" data-act="best">Equip best</button></div></div><div><h3>Stash ${GS.stash.length} / ${stashCap(GS.sh.lvl)} (tap to take)</h3><div class="grid">${GS.stash.map((it, i) => cell(it, 'st_out', i)).join('') || '<small class="dim">Empty.</small>'}</div><p class="dim" style="margin-top:8px;font-size:.85em">Nothing in the stash is ever lost. Equip best looks through the stash too.</p></div></div></div></div>`;
+    return `<div class="win">${head('STASH', moneyH(GS.bank))}<div class="body"><div class="cols"><div><h3>Carrying now (tap to store)</h3><div class="grid">${CLS.map(c => GS.eq[c] ? cell(GS.eq[c], 'st_eq', c) : emptyCell(CLSN[c].slice(0, 3).toUpperCase())).join('')}</div><h3 style="margin-top:10px">Backpack · no limit (tap to store)</h3><div class="grid">${invCells('st_in')}</div><div class="btns"><button class="btn" data-act="st_loot">Store loot</button><button class="btn" data-act="st_all">Store everything</button><button class="btn gold" data-act="best">Equip best</button></div></div><div><h3>Stash ${GS.stash.length} / ${stashCap(GS.sh.lvl)} (tap to take)</h3><div class="grid">${GS.stash.map((it, i) => cell(it, 'st_out', i)).join('') || '<small class="dim">Empty.</small>'}</div><p class="dim" style="margin-top:8px;font-size:.85em">Nothing in the stash is ever lost. Equip best looks through the stash too.</p></div></div></div></div>`;
   },
   trade() {
     const k = UI.arg, t = TRADER[k], st = GS.sh.stock[k]; let b = '';
@@ -3297,7 +3305,6 @@ const PANELS = {
       st.guns.forEach((w, i) => { b += `<div class="row" data-tip="${tipOf(w)}"><img src="${iconURL(w)}" alt=""><div class="g">${itemInfo(w)}</div>${moneyH(buyPrice(w))}<button class="btn sm pri" data-act="buygun" data-i="${i}" ${wallet() < buyPrice(w) ? 'disabled' : ''}>Buy</button></div>`; });
       st.items.forEach((e, i) => { const it = mkI(e[0]), d = ITEMS[e[0]]; b += `<div class="row" data-tip="${tipOf(it)}"><img src="${iconURL(it)}" alt=""><div class="g"><div class="n">${esc(d.name)}</div><small>${esc(d.desc)} · ${e[1]} left</small></div>${moneyH(buyPrice(it))}<button class="btn sm pri" data-act="buy" data-i="${i}" ${e[1] <= 0 || wallet() < buyPrice(it) ? 'disabled' : ''}>Buy</button></div>`; });
     } else {
-      b += `<div class="btns"><button class="btn gold" data-act="sellval">Sell all valuables</button></div>`;
       GS.inv.forEach((it, i) => { const p = sellPrice(it); if (!p) return; b += `<div class="row" data-tip="${tipOf(it)}"><img src="${iconURL(it)}" alt=""><div class="g"><div class="n" ${it.k === 'w' ? 'style="color:' + RAR[it.r].c + '"' : ''}>${esc(invName(it))}${it.k === 'i' && it.n > 1 ? ' × ' + it.n : ''}</div></div>${moneyH(p)}<button class="btn sm" data-act="sell" data-i="${i}">Sell</button>${it.k === 'i' && it.n > 1 ? `<button class="btn sm" data-act="sell" data-all="1" data-i="${i}">All</button>` : ''}</div>`; });
       if (!GS.inv.length) b += '<p class="dim">Your backpack is empty.</p>';
     }

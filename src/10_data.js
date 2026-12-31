@@ -62,9 +62,9 @@ const ITEMS = {
   armor3:  { name: 'Police Vest', type: 'armor', tier: 3, val: 700, desc: 'Blocks 32% of damage.' },
   armor4:  { name: 'Tactical Armor', type: 'armor', tier: 4, val: 1500, desc: 'Blocks 42% of damage.' },
   armor5:  { name: 'Riot Armor', type: 'armor', tier: 5, val: 3200, desc: 'Blocks 52% of damage.' },
-  pack1:   { name: 'School Bag', type: 'pack', tier: 1, val: 90, desc: 'Backpack with 18 slots.' },
-  pack2:   { name: 'Hiking Pack', type: 'pack', tier: 2, val: 320, desc: 'Backpack with 24 slots.' },
-  pack3:   { name: 'Army Rucksack', type: 'pack', tier: 3, val: 900, desc: 'Backpack with 30 slots.' },
+  pack1:   { name: 'School Bag', type: 'value', tier: 1, val: 90, desc: 'No longer needed.' },
+  pack2:   { name: 'Hiking Pack', type: 'value', tier: 2, val: 320, desc: 'No longer needed.' },
+  pack3:   { name: 'Army Rucksack', type: 'value', tier: 3, val: 900, desc: 'No longer needed.' },
   parcel:  { name: 'Sealed Parcel', type: 'quest', val: 0, desc: 'Somebody is waiting for this.' },
   lockbox: { name: 'Stolen Lockbox', type: 'quest', val: 0, desc: 'Bring it back to the board.' },
   sample:  { name: 'Tissue Sample', type: 'quest', val: 0, desc: 'Bring it back to the board.' }
@@ -83,6 +83,9 @@ function rollWeapon(tier, luck, melee) {
   const list = []; for (const k in WEAP) { const w = WEAP[k]; if (!w.t || w.t > tier) continue; if (melee === true && w.cls !== 'melee') continue; if (melee === false && w.cls === 'melee') continue; list.push([k, w.w * (w.t === tier ? 1.6 : 1)]); }
   const id = weighted(list), w = WEAP[id]; return mkW(id, rollRarity(luck), !w.nosil && w.cls !== 'melee' && chance(.04 + luck * .02));
 }
+// Everything you find is either something you use or money. The old sell-only finds (rings, watches, circuit boards...)
+// still sit in the loot tables as price tags: when one is rolled, the player gets that much gold, silver or cash instead.
+const lootI = (id, n = 1) => ITEMS[id].type === 'value' ? { k: 'c', n: max(5, round(ITEMS[id].val * SELL_MULT / 5) * 5) * n } : mkI(id, n);
 const POOL = {
   food: [['beans', 5], ['snack', 5], ['mre', 1]], drink: [['water', 5], ['soda', 4]],
   med: [['bandage', 7], ['pills', 3], ['medkit', 1.6], ['antib', 1.6]], medHi: [['medkit', 4], ['antib', 4], ['bandage', 3], ['pills', 2]],
@@ -90,7 +93,7 @@ const POOL = {
   valHi: [['necklace', 4], ['chip', 4], ['goldbar', 2.2], ['docs', 2.5], ['watch', 2]],
   tools: [['decoy', 5], ['drill', 2], ['key1', 2.2], ['molotov', 2]], keys: [['key1', 6], ['key2', 2.4], ['key3', .7], ['drill', 3]],
   throw: [['grenade', 3], ['molotov', 4], ['decoy', 4]], mil: [['grenade', 4], ['mre', 4], ['medkit', 2], ['dogtag', 3], ['key2', 1], ['sil', .8]],
-  gear: [['armor1', 5], ['pack1', 5], ['armor2', 2.5], ['pack2', 2], ['armor3', 1]], gearHi: [['armor3', 4], ['armor4', 2.2], ['pack2', 3], ['pack3', 2], ['armor5', .8], ['sil', 2]]
+  gear: [['armor1', 5], ['armor2', 2.5], ['armor3', 1]], gearHi: [['armor3', 4], ['armor4', 2.2], ['armor5', .8], ['sil', 2]]
 };
 // container: empty chance, rolls [min,max], then weighted sources. Sources: pool name, 'cash', 'melee', 'gun', 'weapon'
 const CONT = {
@@ -118,7 +121,7 @@ function rollLoot(o) {
     let s = weighted(src); if (lock && s === 'junk') s = 'val'; if (lock >= 2 && s === 'val') s = 'valHi'; if (lock && s === 'gear') s = 'gearHi';
     if (s === 'cash') { let v = round((8 + Math.random() * 26) * (c.cash || 1) * (.9 + zone * .7) * (1 + lock * .8)); const q = Math.random(); if (v >= 60 && q < .45) v = max(100, round(v / 100) * 100); else if (v >= 10 && q < .8) v = round(v / 10) * 10; out.push({ k: 'c', n: v }); }   // gold coins, silver coins or loose cash
     else if (s === 'gun') out.push(rollWeapon(tier, luck, false)); else if (s === 'melee') out.push(rollWeapon(tier, luck, true));
-    else { let id = weighted(POOL[s]); if (zone === 1 && !lock && (id === 'key3' || id === 'goldbar')) id = 'ring'; out.push(mkI(id, (ITEMS[id].type === 'food' || ITEMS[id].type === 'drink') && chance(.3) ? 2 : 1)); }
+    else { let id = weighted(POOL[s]); if (zone === 1 && !lock && (id === 'key3' || id === 'goldbar')) id = 'ring'; out.push(lootI(id, (ITEMS[id].type === 'food' || ITEMS[id].type === 'drink') && chance(.3) ? 2 : 1)); }
   }
   return out;
 }
@@ -158,7 +161,7 @@ const TURRET_NEED = [3, 5, 7, 9], TURRET_COST = [600, 1400, 3000, 6000];
 const wallTier = l => l >= 11 ? 3 : l >= 8 ? 2 : l >= 4 ? 1 : 0, WALL_HP = [140, 420, 1000, 1700];
 const stashCap = l => 30 + l * 10;
 const TRADER = {
-  general: { name: 'Mags', title: 'General Store', stock: l => [['beans', 4], ['water', 4], ['snack', 3], ['soda', 3], ['decoy', 3], ['pack1', 1], l >= 4 && ['pack2', 1], l >= 7 && ['pack3', 1], l >= 4 && ['mre', 2], ['molotov', 2]] },
+  general: { name: 'Mags', title: 'General Store', stock: l => [['beans', 4], ['water', 4], ['snack', 3], ['soda', 3], ['decoy', 3], l >= 4 && ['mre', 2], ['molotov', 2]] },
   medic: { name: 'Doc Imani', title: 'Medic', stock: l => [['bandage', 5], ['pills', 3], ['medkit', l >= 4 ? 3 : 1], ['antib', l >= 4 ? 3 : 1]] },
   gunsmith: { name: 'Ortega', title: 'Gunsmith', guns: 1, stock: l => [['armor1', 1], l >= 3 && ['armor2', 1], l >= 5 && ['armor3', 1], l >= 8 && ['armor4', 1], l >= 11 && ['armor5', 1], l >= 3 && ['sil', 1 + (l >= 7 ? 1 : 0)], l >= 2 && ['grenade', 2 + (l >= 6 ? 2 : 0)]] },
   locksmith: { name: 'Wren', title: 'Locksmith', stock: l => [['key1', 3], ['drill', 2], l >= 3 && ['key2', 2], l >= 7 && ['key3', 1]] }

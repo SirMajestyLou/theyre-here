@@ -43,6 +43,11 @@ function loadGame() {
     const okIt = it => it && ((it.k === 'w' && WEAP[it.id]) || (it.k === 'i' && ITEMS[it.id] && it.n > 0));
     GS.inv = (GS.inv || []).filter(okIt); GS.stash = (GS.stash || []).filter(okIt); for (const c of CLS) if (GS.eq[c] && !(GS.eq[c].k === 'w' && WEAP[GS.eq[c].id] && WEAP[GS.eq[c].id].cls === c)) GS.eq[c] = null;
     if (!CLS.includes(GS.cur)) GS.cur = 'melee';
+    // sell-only items and backpacks are gone from the game: whatever an older save still holds is paid out as money
+    if (GS.eq.pack) { GS.bank += floor(ITEMS['pack' + GS.eq.pack].val * SELL_MULT); GS.eq.pack = 0; }
+    for (const [list, to] of [[GS.inv, 'cash'], [GS.stash, 'bank']]) for (let i = list.length - 1; i >= 0; i--) { const it = list[i]; if (it.k === 'i' && ITEMS[it.id].type === 'value') { GS[to] += floor(ITEMS[it.id].val * SELL_MULT) * it.n; list.splice(i, 1); } }
+    for (const q of GS.quests.active.concat(GS.quests.offers)) if (q.type === 'fetch' && q.data && ITEMS[q.data.item] && ITEMS[q.data.item].type === 'value') q.dead = 1;
+    GS.quests.active = GS.quests.active.filter(q => !q.dead); GS.quests.offers = GS.quests.offers.filter(q => !q.dead);
     for (const k of ['hp', 'sta', 'hun', 'thi', 'inf', 'x', 'y']) if (!isFinite(GS.p[k])) return false;
     return true;
   } catch (e) { return false; }
@@ -55,7 +60,7 @@ const isNight = () => GS.clock >= 21 || GS.clock < 5;
 function clockStr() { const h = floor(GS.clock), m = floor((GS.clock - h) * 60); return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m; }
 
 // ---- inventory. Stacks merge on their own; weapons, armor and packs take a slot each
-const invCap = () => PACKSLOTS[GS.eq.pack] || 12;
+const invCap = () => 9999;   // no bag limit: you can carry everything you find
 function addTo(list, it, cap) {
   // returns how many could not be stored
   if (it.k === 'w') { if (list.length >= cap) return 1; list.push(it); return 0; }
