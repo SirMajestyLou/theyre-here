@@ -20,7 +20,7 @@ function newGame() {
     inv: [mkI('beans', 2), mkI('water', 2), mkI('bandage', 2)], eq: { melee: mkW('knife', 0), pistol: mkW('pistol', 0), smg: null, shotgun: null, rifle: null, sniper: null, armor: 0, pack: 0, thr: 'decoy' }, cur: 'pistol',
     cash: 40, bank: 0, stash: [mkI('decoy', 2)],
     sh: { lvl: 1, plots: {}, turrets: [0, 0, 0, 0], broken: [], heat: 0, lastAttack: 0, stockDay: 0, stock: {} },
-    map: 2, dead: false, chase: 0, looted: {}, unlocked: [], quests: { offers: [], active: [], done: 0, seq: 1, day: 0 }, stats: { kills: 0, deaths: 0, cash: 0, looted: 0, quests: 0, far: 0, best: 0 }, flags: {}
+    map: 2, dead: false, chase: 0, veh: [], looted: {}, unlocked: [], quests: { offers: [], active: [], done: 0, seq: 1, day: 0 }, stats: { kills: 0, deaths: 0, cash: 0, looted: 0, quests: 0, far: 0, best: 0 }, flags: {}
   };
   return GS;
 }

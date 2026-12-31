@@ -1,7 +1,7 @@
 // real taps on a phone-sized touch screen (run with TOUCH=1 Q='?dev', landscape and portrait)
 const R = { size: [innerWidth, innerHeight] }, ok = (n, v) => { R[n] = v; };
 const tapEl = async sel => { const el = document.querySelector(sel); if (!el) return 0; if (el.closest('#panel')) { el.scrollIntoView({ block: 'center' }); await wait(60); } const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return 0; const x = r.left + r.width / 2, y = r.top + r.height / 2; const top = document.elementFromPoint(x, y); if (!top || !(top === el || el.contains(top) || top.contains(el))) return 'covered:' + (top && (top.id || top.className)); await tapXY(x, y); await wait(160); return 1; };
-ok('new', await tapEl('#title [data-act="new"]')); await wait(2600); ok('playing', D.UI.playing); const GS = D.GS;
+ok('new', await tapEl('#title [data-act="new"]')); await wait(2600); ok('playing', D.UI.playing); const GS = D.GS; ok('pathShown', D.UI.panel === 'path'); ok('pathFits', (() => { const r = document.querySelector('#panel .win').getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1; })()); await shot('tp_path_' + innerWidth); ok('pathGotIt', await tapEl('#panel [data-act="resume"]')); ok('pathClosed', !D.UI.panel);
 // every visible control is on screen, big enough, and overlaps no other
 const ctl = [...document.querySelectorAll('#hud button, #hud #wcard, #hud #mm')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && getComputedStyle(e).display !== 'none' && !e.classList.contains('hide') && !e.closest('.hide'); });
 const off = [], small = [], over = []; const rs = ctl.map(e => [e.id || e.dataset.act || e.className, e.getBoundingClientRect()]);
@@ -30,5 +30,14 @@ const win = document.querySelector('#panel .win').getBoundingClientRect(); ok('p
 await tapEl('#hud [data-act="esc"]'); ok('settingsTap', await tapEl('#panel [data-act="show"][data-p="settings"]')); ok('settingsOpen', D.UI.panel === 'settings'); ok('advTab', await tapEl('#panel [data-act="tab"][data-i="1"]')); const l0 = D.CFG.lefty; const tg = document.querySelector('#panel [data-k="lefty"]'); tg.scrollIntoView({ block: 'center' }); await wait(100); ok('leftyTap', await tapEl('#panel [data-k="lefty"]')); ok('leftyChanged', D.CFG.lefty !== l0); D.UI.setCfg('lefty', 0); D.UI.close();
 // sticks with real touches are covered in t6; here: tap on aim side fires once
 const m1 = GS.eq.pistol.mag; await tapXY(innerWidth * .7, innerHeight * .42); await wait(250); ok('tapAimSideFires', m1 - GS.eq.pistol.mag === 1);
+// driving on a phone: buy at the garage, tap the prompt to get in, steer with the left stick, tap to get out
+{ const S = D.W.shelter, go = S.garage; GS.bank = 5000; D.ZS.length = 0; PL.x = go.x + 24; PL.y = go.y + 10; await wait(350); ok('garagePrompt', /Garage/.test(document.getElementById('prompt').textContent)); ok('garageTap', await tapEl('#prompt')); ok('garageOpen', D.UI.panel === 'garage');
+  ok('garageFits', (() => { const r = document.querySelector('#panel .win').getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1; })());
+  ok('buyTap', await tapEl('#panel [data-act="vbuy"][data-i="sedan"]')); const v = GS.veh.find(q => q.id === 'sedan'); ok('bought', !!v); await shot('tp_garage_' + innerWidth); await tapEl('#panel [data-act="close"]');
+  PL.x = v.x - 16; PL.y = v.y; await wait(350); ok('drivePrompt', /Drive/.test(document.getElementById('prompt').textContent)); ok('driveTap', await tapEl('#prompt')); ok('inCar', PL.veh === v);
+  await wait(200); ok('fireHidden', getComputedStyle(document.getElementById('tFire')).display === 'none'); ok('getOutShown', /Get out/.test(document.getElementById('prompt').textContent));
+  const c = document.getElementById('game') || document.querySelector('canvas'), mk = (x, y) => new Touch({ identifier: 9, target: c, clientX: x, clientY: y }), ev = (type, t, on) => c.dispatchEvent(new TouchEvent(type, { touches: on ? [t] : [], changedTouches: [t], cancelable: true, bubbles: true }));
+  const y0 = v.y; let a = mk(90, innerHeight - 110); ev('touchstart', a, 1); a = mk(90, innerHeight - 50); ev('touchmove', a, 1); await wait(900); ev('touchend', a, 0); ok('stickDrives', v.y - y0 > 25); await shot('tp_drive_' + innerWidth); await wait(900);
+  ok('outTap', await tapEl('#prompt')); ok('gotOut', !PL.veh); await wait(200); ok('fireBack', getComputedStyle(document.getElementById('tFire')).display !== 'none'); }
 R.failed = Object.keys(R).filter(k => R[k] === false || R[k] === 0 || (typeof R[k] === 'string' && R[k].startsWith('covered')));
 return R;

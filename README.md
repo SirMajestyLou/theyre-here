@@ -35,6 +35,8 @@ Open `index.html` in a browser. Nothing to install and no network needed: all ar
 - Gold, silver and cash: 1 gold is 10 silver, 1 silver is 10 cash.
 - Armed human crews who only defend their own bases.
 - Settings for sound, graphics quality, zoom, resolution, lighting, touch control size and layout, and more.
+- **Vehicles.** A bicycle and four cars are sold at the shelter garage. No fuel, no trunk: speed and safety only. The Bicycle is silent but one hit knocks you off; the Rustbucket is the cheap first car; the Whisper is fast and quiet but fragile; the Bull Bar rams hordes and crosses fields; the Bastion is slow, loud and armoured. Cars run the dead over and take damage doing it. A vehicle stays where you leave it, or where you die.
+- **Your path.** A page on the title screen and the pause menu shows the loop of the game and seven stages of progression with your own progress ticked off.
 
 ## Build
 

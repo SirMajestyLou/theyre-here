@@ -7,7 +7,7 @@ function fit() {
 function startGame(isNew) {
   if (isNew) { wipeSave(); newGame(); } else if (!loadGame()) newGame();
   clearWorldEnts(); CORPSES.length = 0; CST.clear(); LOOTLEFT.clear(); SWALL.clear(); WINHP.clear();
-  resetWorld();
+  resetWorld(); vehFixSave();
   for (const u of GS.unlocked) if (W.wal[u[0]] === WK.DOOR) setWall(u[0] % MW, floor(u[0] / MW), WK.DOOR_O);
   applyShelter(); restock(); refreshOffers(false); purgeQuestItems();
   const wasDead = GS.dead; if (wasDead) respawn();   // the game was closed on the death screen
@@ -66,11 +66,12 @@ const DRAWOPT = {
     for (let i = 0; i < HS.length; i++) { const z = HS[i]; if (z.x > x0 && z.x < x1 && z.y > y0 && z.y < y1 && !hiddenByRoof(z.x, z.y)) pushItem(z.y, 4, D_H, i, 0); }
     for (let i = 0; i < PJ.length; i++) pushItem(PJ[i].y + 1, 4, D_PJ, i, 0); for (let i = 0; i < FIRES.length; i++) pushItem(FIRES[i].y + 2, 4, D_FIRE, i, 0); for (let i = 0; i < DECOYS.length; i++) pushItem(DECOYS[i].y, 4, D_DECOY, i, 0);
     const S = W.shelter; if (S.x1 * T > x0 && S.x0 * T < x1 && S.y1 * T > y0 - 40 && S.y0 * T < y1) { for (let i = 0; i < 4; i++) pushItem(S.traders[i].y, 4, D_T, i, 0); for (let i = 0; i < S.turrets.length; i++) if (S.turrets[i].o) pushItem((S.turrets[i].ty + 1) * T + .2, 4, D_TUR, i, 0); }
-    pushItem(PL.y, 4, D_PLAYER, 0, 0);
+    for (let i = 0; i < GS.veh.length; i++) { const c = GS.veh[i]; if (c.x > x0 - 30 && c.x < x1 + 30 && c.y > y0 - 30 && c.y < y1 + 30) pushItem(c.y + 5, 4, D_VEH, i, 0); }
+    if (!PL.veh) pushItem(PL.y, 4, D_PLAYER, 0, 0);
   },
   lights(lg, ix, iy, k) {
     lg.globalAlpha = .5 * k; lg.drawImage(lightSprite(64, '255,232,200'), PL.x - ix - 64, PL.y - iy - 72);
-    if (PL.flash && !GS.dead) { lg.save(); lg.translate(PL.x - ix, PL.y - iy - 9); lg.rotate(PL.ang); lg.globalAlpha = .95 * k; lg.drawImage(coneSprite(), 0, -75); lg.restore(); }
+    if ((PL.flash || (PL.veh && !VEH[PL.veh.id].bike)) && !GS.dead) { lg.save(); lg.translate(PL.x - ix, PL.y - iy - 9); lg.rotate(PL.ang); lg.globalAlpha = .95 * k; lg.drawImage(coneSprite(), 0, -75); lg.restore(); }
     for (const l of DL) { lg.globalAlpha = l.a * (1 - l.t / l.d); const r = l.r | 0; lg.drawImage(lightSprite(r, l.c), l.x - ix - r, l.y - iy - r); }
     for (const f of FIRES) { lg.globalAlpha = .9 * k * (.85 + .15 * sin(RN.tick * .4)); lg.drawImage(lightSprite(90, '255,150,70'), f.x - ix - 90, f.y - iy - 96); }
   },
@@ -80,8 +81,10 @@ const DRAWOPT = {
     for (const n of NR) { const k = n.t / n.d, r = n.r * (.25 + .75 * k); g.globalAlpha = (1 - k) * .3; g.strokeStyle = '#e6dfd0'; g.lineWidth = 1; g.beginPath(); g.ellipse(n.x - ix, n.y - iy - 4, r, r * .8, 0, 0, TAU); g.stroke(); } g.globalAlpha = 1;
     for (const m of MARKS) { const e = m.e; if (hiddenByRoof(e.x, e.y)) continue; drawTiny(g, m.ch, e.x - ix, e.y - iy - 34 - min(4, m.t * 20), m.c); }
     for (const n of NUMS) drawTiny(g, n.s, n.x - ix, n.y - iy - n.t * 16, n.c);
+    // name plates over the things you use at the shelter
+    if (PL.atShelter && !GS.dead) for (const l of W.shelter.labels) if (l.in === PL.safe) drawTiny(g, l.t, l.x - ix, l.y - iy, l.c);
     // what E would act on
-    const t = PL.target; if (t && !PL.act && !GS.dead) { let x, y; if (t.o) { x = t.o.x + t.o.d.sw / 2 - ix; y = t.o.y - t.o.d.h * T - t.o.d.up - iy - 7; } else { x = t.tx * T + 8 - ix; y = t.ty * T - WUP - iy - 7; } const b = floor(GS.t * 4) & 1, c = t.ok ? (t.tier ? TIERCSS[t.tier] : '#f6c84a') : '#c86a58'; g.fillStyle = '#141116'; g.fillRect(x - 4, y - 1 + b, 8, 4); g.fillRect(x - 2, y + 3 + b, 4, 2); g.fillStyle = c; g.fillRect(x - 3, y + b, 6, 2); g.fillRect(x - 1, y + 2 + b, 2, 2); }
+    const t = PL.target; if (t && !PL.act && !GS.dead && t.type !== 'vexit') { let x, y; if (t.v) { x = t.v.x - ix; y = t.v.y - iy - 22; } else if (t.o) { x = t.o.x + t.o.d.sw / 2 - ix; y = t.o.y - t.o.d.h * T - t.o.d.up - iy - 7; } else { x = t.tx * T + 8 - ix; y = t.ty * T - WUP - iy - 7; } const b = floor(GS.t * 4) & 1, c = t.ok ? (t.tier ? TIERCSS[t.tier] : '#f6c84a') : '#c86a58'; g.fillStyle = '#141116'; g.fillRect(x - 4, y - 1 + b, 8, 4); g.fillRect(x - 2, y + 3 + b, 4, 2); g.fillStyle = c; g.fillRect(x - 3, y + b, 6, 2); g.fillRect(x - 1, y + 2 + b, 2, 2); }
     if (PL.act) { const a = PL.act, x = PL.x - ix, y = PL.y - iy - 32; g.fillStyle = '#141116'; g.fillRect(x - 9, y, 18, 4); g.fillStyle = '#c2a03a'; g.fillRect(x - 8, y + 1, round(16 * a.t / a.dur), 2); }
     if (PL.reloadT > 0) { const x = PL.x - ix, y = PL.y - iy - 32; g.fillStyle = '#141116'; g.fillRect(x - 9, y, 18, 4); g.fillStyle = '#e6dfd0'; g.fillRect(x - 8, y + 1, round(16 * (1 - PL.reloadT / PL.reloadTot)), 2); }
     // aim: a short dotted line on phones, a small cross under the mouse
@@ -113,7 +116,7 @@ function loop(t) {
   if (UI.playing && !UI.panel && !document.hidden && menu !== 'esc') { const n = min(8, ceil(dt / .034)); for (let i = 0; i < n && UI.playing && !UI.panel; i++) update(dt / n); }   // slow frames are cut into small steps so nothing skips through a wall
   else pollInput(dt);
   if (menu) { IN.tap = {}; if (menu === 'esc') UI.esc(); else if (UI.playing && !GS.dead) { if (UI.panel === menu) UI.close(); else if (!UI.panel) UI.show(menu); } }
-  draw(dt); if (UI.playing) UI.hud(dt);
+  draw(dt); vehSound(); if (UI.playing) UI.hud(dt);
 }
 // keys that open menus must work while the game is paused, so they are read here too
 addEventListener('keydown', e => { if (!UI.panel && UI.playing) return; const k = e.key.toLowerCase(); if (k === 'escape') { IN.tap = {}; UI.esc(); e.preventDefault(); } else if (UI.playing && UI.panel && ((k === 'tab' || k === 'i') && UI.panel === 'inv' || k === 'm' && UI.panel === 'map' || (k === 'e' && ['stash', 'trade', 'bench', 'plot', 'board', 'radio', 'sleep'].includes(UI.panel)))) { IN.tap = {}; UI.close(); e.preventDefault(); } });

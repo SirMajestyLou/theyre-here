@@ -1,7 +1,7 @@
 // real keyboard and mouse, real clicks on real buttons: the game exactly as a player drives it (run with Q='?dev')
 const R = {}, GSf = () => D.GS, ok = (name, v) => { R[name] = v; };
 ok('titleShown', !document.getElementById('title').classList.contains('hide'));
-ok('newGame', await clickSel('#title [data-act="new"]')); await wait(2600); ok('playing', D.UI.playing);
+ok('newGame', await clickSel('#title [data-act="new"]')); await wait(2600); ok('playing', D.UI.playing); ok('pathShown', D.UI.panel === 'path'); ok('pathGotIt', await clickSel('#panel [data-act="resume"]')); await wait(150); ok('pathClosed', !D.UI.panel);
 let GS = GSf();
 // movement
 const x0 = PL.x, y0 = PL.y; await keyDown('d'); await wait(500); await keyUp('d'); ok('moveD', PL.x - x0 > 15); await keyDown('a'); await wait(500); await keyUp('a'); ok('moveA', Math.abs(PL.x - x0) < 12);

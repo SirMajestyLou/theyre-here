@@ -1,6 +1,7 @@
 // ===================================================================== the survivor: moving, fighting, looting, staying alive
 function hurtPlayer(dmg, from, kind) {
   if (GS.dead || PL.god) return;
+  if (PL.veh && vehAbsorb(dmg, from, kind)) return;   // the car takes it; a bicycle only throws you off
   const ar = ARMOR[GS.eq.armor] || 0; dmg *= 1 - ar * (kind === 'fire' ? .4 : 1);
   GS.p.hp -= dmg; PL.lastHurt = 0; PL.hurtT = .3; shake(kind === 'blast' ? 6 : 3); sfx('hurt'); vib(60); UI.flash('hurt');
   if (kind === 'bite' && from && from.T) { GS.p.inf = min(100, GS.p.inf + from.T.inf * (1 - ar * .5)); if (from.x !== undefined) blood(PL.x, PL.y, atan2(PL.y - from.y, PL.x - from.x), 3); }
@@ -8,6 +9,7 @@ function hurtPlayer(dmg, from, kind) {
   if (GS.p.hp <= 0) die(kind);
 }
 function die(kind) {
+  if (PL.veh) vehLeave(true);   // the vehicle stays right where you died
   GS.p.hp = 0; GS.dead = true; GS.stats.deaths++; PL.act = null; sfx('die'); shake(6);
   let val = GS.cash, n = 0; for (const it of GS.inv) { val += invVal(it) * (it.n || 1); n += it.n || 1; } for (const c of CLS) if (GS.eq[c]) { val += invVal(GS.eq[c]); n++; }
   const cause = kind === 'bite' ? 'Torn apart by the dead' : kind === 'shot' ? 'Shot by the living' : kind === 'blast' ? 'Caught in a blast' : kind === 'fire' ? 'Burned' : kind === 'infection' ? 'The infection won' : kind === 'hunger' ? 'Starved' : kind === 'thirst' ? 'Died of thirst' : 'Dead';
@@ -16,7 +18,7 @@ function die(kind) {
 function clearWorldEnts() { ZS.length = HS.length = PJ.length = FIRES.length = DECOYS.length = ALARMS.length = DROPS.length = FX.length = TR.length = NR.length = DL.length = NUMS.length = MARKS.length = 0; POP.clear(); for (const r of W.humans) r.live = false; SIEGE.on = false; }
 function respawn() {
   GS.inv = []; for (const c of CLS) GS.eq[c] = null; GS.eq.armor = 0; GS.eq.pack = 0; GS.cash = 0; GS.cur = 'melee';
-  Object.assign(GS.p, { hp: 100, sta: 100, hun: 70, thi: 70, inf: 0 }); PL.x = W.shelter.spawn.x; PL.y = W.shelter.spawn.y; PL.act = null; PL.reloadT = 0; PL.flash = false; PL.sneak = false;
+  Object.assign(GS.p, { hp: 100, sta: 100, hun: 70, thi: 70, inf: 0 }); PL.x = W.shelter.spawn.x; PL.y = W.shelter.spawn.y; PL.act = null; PL.reloadT = 0; PL.flash = false; PL.sneak = false; PL.veh = null;
   if (GS.clock > 7.5) GS.day++; GS.clock = 7.5; newDay(true);
   clearWorldEnts(); CORPSES.length = 0;
   for (const k in GS.looted) delete GS.looted[k];   // a new life finds the world restocked, so no two runs go the same way
@@ -92,8 +94,10 @@ const LOOTLEFT = new Map();
 const lootKey = o => o.ty * MW + o.tx;
 const isLooted = o => { const d = GS.looted[lootKey(o)]; return d !== undefined && GS.day - d < (o.lock ? 4 : 2); };
 const CONTN = { sofa: 'sofa', bed: 'bed', kitchen: 'kitchen', fridge: 'fridge', dresser: 'drawers', shelf: 'shelves', desk: 'desk', register: 'register', vending: 'vending machine', crate: 'crate', milcrate: 'army crate', locker: 'locker', gunrack: 'gun rack', medcab: 'medicine cabinet', safe: 'safe', toolbox: 'toolbox', duffel: 'bag', trash: 'trash', mail: 'mailbox', car: 'car', supply: 'supply drop' };
-const USEN = { bed: 'Sleep', stash: 'Open stash', board: 'Job board', radio: 'Radio', bench: 'Shelter upgrades' };
+const USEN = { bed: 'Sleep', stash: 'Open stash', board: 'Job board', radio: 'Radio', bench: 'Shelter upgrades', garage: 'Garage' };
 function findTarget() {
+  if (PL.veh) { const d = VEH[PL.veh.id]; return { type: 'vexit', label: d.bike ? 'Get off the bicycle' : 'Get out of the ' + d.name, ok: true }; }
+  if (!PL.safe) for (const v of GS.veh) if (vehDist(v, PL.x, PL.y) < 11) { const d = VEH[v.id], dead = !d.bike && v.hp <= 0, c = dead ? vehPatchCost(v) : 0; return { type: 'veh', v, label: dead ? 'Patch up the ' + d.name + ' (' + money(c) + ')' : d.bike ? 'Ride the bicycle' : 'Drive the ' + d.name, ok: !dead || wallet() >= c, need: 'Not enough money' }; }
   const px = PL.x, py = PL.y - 2, ptx = tileOf(px), pty = tileOf(py); let best = null, bd = 15, far = null, bd2 = 31;
   const cx0 = max(0, floor((px - 80) / CP)), cx1 = min(CW - 1, floor((px + 80) / CP)), cy0 = max(0, floor((py - 80) / CP)), cy1 = min(CH - 1, floor((py + 80) / CP));
   for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) for (const o of W.cobjs[cy * CW + cx]) {
@@ -130,9 +134,12 @@ function interact() {
     if (t.type === 'drill') { takeItem('drill'); saveGame(); toast('Drilling. It is loud. Stay close and hold them off.', 'bad'); bus.emit('loadout'); }
     else if (d.alarm && !o.alarmDone && hash2(o.id, GS.day * 31 + 7) % 100 < 13) { o.alarmDone = true; startAlarm(o); }
   }
-  else if (t.type === 'unlock') { takeItem('key' + t.tier); GS.unlocked.push([t.ty * MW + t.tx, GS.day]); setTimeout(saveGame, 0); sfx('key', t.tx * T + 8, t.ty * T + 8); openDoor(t.tx, t.ty, true); toast(ITEMS['key' + t.tier].name + ' used', 'good'); bus.emit('unlock', t); bus.emit('loadout'); }
+  else if (t.type === 'unlock') { takeItem('key' + t.tier); GS.unlocked.push([t.ty * MW + t.tx, GS.day]); setTimeout(saveGame, 0); sfx('key', t.tx * T + 8, t.ty * T + 8); openDoor(t.tx, t.ty, true); toast(ITEMS['key' + t.tier].name + ' used', 'good'); GS.flags['k' + t.tier] = 1; bus.emit('unlock', t); bus.emit('loadout'); }
   else if (t.type === 'open') { if (openDoor(t.tx, t.ty)) PL.autoD.push(t.ty * MW + t.tx); }
   else if (t.type === 'close') { if (!closeDoor(t.tx, t.ty)) sfx('deny'); }
+  else if (t.type === 'veh') vehEnter(t.v);
+  else if (t.type === 'vexit') vehLeave();
+  else if (t.type === 'garage') UI.show('garage');
   else if (t.type === 'bed') UI.show('sleep');
   else if (t.type === 'stash') UI.show('stash');
   else if (t.type === 'board') UI.show('board');
@@ -147,7 +154,7 @@ function finishSearch(a) {
   if (!items.length && !LOOTLEFT.has(o.id)) pickupText('Empty', '#8a8678');
   let i = 0; while (i < items.length) { const it = items[i], left = give(it); if (left === 0) items.splice(i, 1); else { if (it.k === 'i') it.n = left; i++; } }
   if (items.length) { LOOTLEFT.set(o.id, items); toast('Backpack full. ' + items.length + ' thing' + (items.length > 1 ? 's' : '') + ' left behind.', 'bad'); }
-  else { LOOTLEFT.delete(o.id); GS.looted[lootKey(o)] = GS.day; GS.stats.looted++; bus.emit('loot', { o, drill: a.type === 'drill' }); }
+  else { LOOTLEFT.delete(o.id); GS.looted[lootKey(o)] = GS.day; GS.stats.looted++; if (a.type === 'drill') GS.flags.safe = 1; bus.emit('loot', { o, drill: a.type === 'drill' }); }
   saveGame();   // what a search turned up is final
 }
 
@@ -162,10 +169,11 @@ function updatePlayer(dt) {
   if (tap.next) cycleWeapon(1); if (tap.prev) cycleWeapon(-1);
   if (tap.sneak) { PL.sneak = !PL.sneak; bus.emit('loadout'); } if (tap.flash) { PL.flash = !PL.flash; sfx('ui'); bus.emit('loadout'); }
   if (tap.reload) startReload(); if (tap.heal) quickUse('heal'); if (tap.eat) quickUse('eat'); if (tap.drink) quickUse('drink');
-  if (tap.throw) doThrow(); if (tap.cycleThrow) { const have = THROWS.filter(t => countItem(t)); if (have.length) { GS.eq.thr = have[(have.indexOf(GS.eq.thr) + 1) % have.length]; toast(ITEMS[GS.eq.thr].name + ' ready'); bus.emit('loadout'); } }
+  if (tap.throw && !PL.veh) doThrow(); if (tap.cycleThrow) { const have = THROWS.filter(t => countItem(t)); if (have.length) { GS.eq.thr = have[(have.indexOf(GS.eq.thr) + 1) % have.length]; toast(ITEMS[GS.eq.thr].name + ' ready'); bus.emit('loadout'); } }
   if (tap.best) { const n = equipBest(false); toast(n ? 'Best gear equipped' : 'Already carrying your best', n ? 'good' : ''); }
   // movement
-  const w = curW(), wd = WEAP[w.id]; let mx = IN.mx, my = IN.my; const mag = hypot(mx, my); PL.moving = mag > .05;
+  if (PL.veh) vehDrive(dt);
+  const drv = !!PL.veh, w = curW(), wd = WEAP[w.id]; let mx = drv ? 0 : IN.mx, my = drv ? 0 : IN.my; const mag = hypot(mx, my); PL.moving = mag > .05;
   const tx = tileOf(PL.x), ty = tileOf(PL.y), ti = ty * MW + tx; PL.tx = tx; PL.ty = ty;
   const wantSprint = IN.sprint && PL.moving && !PL.act;
   if (wantSprint && p.sta > 1 && !PL.winded) { PL.sprint = true; PL.sneak = false; } else PL.sprint = false;
@@ -194,7 +202,7 @@ function updatePlayer(dt) {
   // reload
   if (PL.reloadT > 0) { PL.reloadT -= dt; if (PL.reloadT <= 0) { w.mag = wd.mag; sfx('reloadEnd'); bus.emit('loadout'); } }
   // attack
-  const firing = (IN.fire || tap.fire) && !(PL.act && PL.act.type !== 'drill') && !UI.block;
+  const firing = !drv && (IN.fire || tap.fire) && !(PL.act && PL.act.type !== 'drill') && !UI.block;
   if (wd.cls === 'melee') {
     if (PL.swing > 0) { PL.swing -= dt; if (!PL.swingHit && PL.swing < PL.swingTot * .55) { PL.swingHit = true; meleeHit(w, wd); } }
     else if (firing && PL.fireCd <= 0) { PL.swingTot = PL.swing = min(.34, .8 / wd.rate); PL.fireCd = 1 / wd.rate; PL.swingHit = false; PL.swingDir = PL.swingDir === 1 ? -1 : 1; sfx('swing'); PL.tired = p.sta < wd.sta; p.sta = max(0, p.sta - wd.sta); PL.staDelay = .5; }
@@ -211,8 +219,9 @@ function updatePlayer(dt) {
   GATET -= dt; if (GATET <= 0) { GATET = .2;
     // doors you came through shut behind you once you are clear of them
     for (let n = PL.autoD.length - 1; n >= 0; n--) { const i = PL.autoD[n], tx = i % MW, ty = floor(i / MW); if (W.wal[i] !== WK.DOOR_O) { PL.autoD.splice(n, 1); continue; } const d = hypot(PL.x - (tx * T + 8), PL.y - (ty * T + 8)); if (d > 30 && (closeDoor(tx, ty) || d > 260)) PL.autoD.splice(n, 1); }
-    for (const q of S.gates) { const d = hypot(PL.x - q.x, PL.y - q.y); if (d < 44) gateSet(true, q); else if (d > 60 && q.open && !ZS.some(z => abs(z.x - q.x) < 22 && abs(z.y - q.y) < 22)) gateSet(false, q); } }
+    for (const q of S.gates) { const d = hypot(PL.x - q.x, PL.y - q.y); if (d < (drv ? 110 : 44)) gateSet(true, q); else if (d > (drv ? 130 : 60) && q.open && !ZS.some(z => abs(z.x - q.x) < 38 && abs(z.y - q.y) < 38)) gateSet(false, q); } }
   const far = hypot(PL.x - S.spawn.x, PL.y - S.spawn.y) / T; if (far > GS.stats.far) GS.stats.far = round(far);
+  if (far > 345 && !GS.flags.z2) GS.flags.z2 = 1; if (far > 655 && !GS.flags.z3) GS.flags.z3 = 1;
   // body
   const dry = PL.sprint ? 1.7 : 1; p.hun = max(0, p.hun - .082 * dt); p.thi = max(0, p.thi - .105 * dt * dry);
   if (p.inf > 0) { if (p.inf < 25) p.inf = max(0, p.inf - .05 * dt); else p.inf = min(100, p.inf + .03 * dt); }   // a light infection clears on its own; past a quarter it grows

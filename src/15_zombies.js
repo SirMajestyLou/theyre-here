@@ -82,7 +82,7 @@ function updateZombies(dt) {
     if (z.st === Z_CHASE) {
       chasing++;
       if (z.react > 0) { z.react -= step; z.wa = atan2(dy, dx); }
-      else if (d < 12.5 && z.lost < 1) {
+      else if ((PL.veh && !VEH[PL.veh.id].bike ? vehDist(PL.veh, z.x, z.y) < 8 : d < 12.5) && z.lost < 1) {
         z.wa = atan2(dy, dx);
         if (z.cd <= 0) { z.cd = z.T.cd; z.lunge = .2; hurtPlayer(z.T.dmg, z, 'bite'); sfx('zbite', z.x, z.y); }
       } else if (z.direct) { mvx = dx / d; mvy = dy / d; }

@@ -14,30 +14,43 @@ function genSites(r, dir, h) {
   // ---- the shelter: one fenced yard in the middle of everything, with a gate straight onto the street on each side
   {
     const B = blockRect(CC, CR), dx = B.x0 + 1 - 72, dy = B.y0 + 1 - 334, x0 = 72 + dx, y0 = 334 + dy, x1 = 118 + dx, y1 = 375 + dy, gx = 94 + dx, gy = 355 + dy;
-    const { addObj, rectG, scatter } = at(dx, dy);
+    const { addObj, rectG } = at(dx, dy);
     const S = W.shelter = { x0, y0, x1, y1, wall: [], gate: [], gates: [], plots: [], traders: [], turrets: [], lights: [], spawn: { x: (95.5 + dx) * T, y: (345.5 + dy) * T } };
     wipe(x0 - 1, y0 - 1, x1 - x0 + 3, y1 - y0 + 3, G.DIRT);
-    const isGate = (x, y) => ((y === y0 || y === y1) && (x === gx || x === gx + 1)) || ((x === x0 || x === x1) && (y === gy || y === gy + 1));
+    const isGate = (x, y) => ((y === y0 || y === y1) && x >= gx - 1 && x <= gx + 2) || ((x === x0 || x === x1) && y >= gy - 1 && y <= gy + 2);   // gates are as wide as the lanes, so a car fits without threading a needle
     const post = (x, y) => { if (isGate(x, y)) { S.gate.push(y * MW + x); setW(x, y, WK.GATE, MAT.STEEL); } else { S.wall.push(y * MW + x); setW(x, y, WK.FENCE_W, MAT.SIDING); } };
     for (let x = x0; x <= x1; x++) for (const y of [y0, y1]) post(x, y);
     for (let y = y0 + 1; y < y1; y++) for (const x of [x0, x1]) post(x, y);
-    S.gates = [[gx, y1, 1, 0], [gx, y0, 1, 0], [x0, gy, 0, 1], [x1, gy, 0, 1]].map(([x, y, ax, ay]) => ({ tiles: [y * MW + x, (y + ay) * MW + x + ax], x: (x + .5 + ax * .5) * T, y: (y + .5 + ay * .5) * T, open: false }));
-    // gravel lanes inside from the bunker door to all four gates, and a strip of road outside each one
-    rectG(93, 349, 4, 26, G.GRAVEL); rectG(73, 355, 45, 3, G.GRAVEL); rectG(83, 335, 25, 2, G.GRAVEL); rectG(82, 335, 2, 21, G.GRAVEL); rectG(107, 335, 1, 21, G.GRAVEL);
+    S.gates = [[gx, y1, 1, 0], [gx, y0, 1, 0], [x0, gy, 0, 1], [x1, gy, 0, 1]].map(([x, y, ax, ay]) => ({ tiles: [-1, 0, 1, 2].map(k => (y + ay * k) * MW + x + ax * k), x: (x + .5 + ax * .5) * T, y: (y + .5 + ay * .5) * T, open: false }));
+    // The bunker stands in the middle of the yard with a door facing each gate, so home is never more than a few steps
+    // from the street. Each corner of the yard has one job: traders, garage, plots, camp.
+    rectG(93, 335, 4, 40, G.GRAVEL); rectG(73, 354, 45, 4, G.GRAVEL);
     for (const [ax, ay, w, hh] of [[93, 376, 4, 2], [93, 332, 4, 2], [70, 354, 2, 4], [119, 354, 2, 4]]) { rectG(ax, ay, w, hh, G.ROAD); for (let j = -1; j <= hh; j++) for (let i = -1; i <= w; i++) W.res[(ay + dy + j) * MW + ax + dx + i] = 1; }
-    const b = S.bunker = mkBuilding(84 + dx, 337 + dy, 23, 12, 'bunker', 2, r, { rooms: [{ x: 85 + dx, y: 338 + dy, w: 21, h: 10, type: 'bunker' }], doorKind: WK.DOOR, noWin: 1, oneDoor: 1, empty: 1, mat: MAT.CONC, centerDoor: 1 });
-    rectG(85, 338, 21, 10, G.CONC); b.safe = true; S.door = b.front;
-    addObj('sBed', 86, 338, 0); addObj('stash', 89, 338, 0); addObj('upbench', 92, 338, 0); addObj('radio', 96, 338, 0); addObj('locker', 99, 338, 1); addObj('shelf', 102, 338, 3);
-    addObj('table', 87, 344, 2); addObj('chair', 90, 344, 0); addObj('crate', 104, 345, 0); addObj('boxes', 105, 344, 0); addObj('barrel', 104, 343, 1);
-    addDecal('rug', (93 + dx) * T, (342 + dy) * T, 2); W.lights.push({ x: (95.5 + dx) * T, y: (342 + dy) * T, r: 150, c: '255,214,160', a: .75 });
-    path(S.door.ox, S.door.oy, S.door.ox, 355 + dy, G.GRAVEL);
-    S.board = addObj('board', 98, 350, 0); addObj('campfire', 95, 361, 0); addObj('bench', 92, 363, 0); addObj('bench', 97, 363, 0); addObj('flag', 101, 349, 0);
-    const kinds = ['general', 'medic', 'gunsmith', 'locksmith'];
-    [[74, 338], [78, 338], [74, 345], [78, 345]].forEach(([sx, sy], i) => { const o = addObj('stall', sx, sy, i, { trader: kinds[i] }); S.traders.push({ kind: kinds[i], o, x: (sx + dx + 3.5) * T, y: (sy + dy + 1.6) * T, stand: [sx + dx + 3, sy + dy + 1] }); W.res[(sy + dy + 1) * MW + sx + dx + 3] = 1; W.res[(sy + dy + 2) * MW + sx + dx + 1] = 1; });
-    ['garden', 'water', 'scrap', 'generator', 'workshop'].forEach((k, i) => { const px = [108, 113, 108, 113, 108][i], py = [359, 359, 365, 365, 370][i]; const o = addObj('plot_empty', px, py, 0, { plot: k, slot: i }); S.plots.push({ kind: k, o }); });
-    for (const [tx, ty] of [[98, 372], [98, 336], [74, 353], [116, 353]]) S.turrets.push({ tx: tx + dx, ty: ty + dy, o: null });
+    const b = S.bunker = mkBuilding(87 + dx, 350 + dy, 17, 11, 'bunker', 2, r, { rooms: [{ x: 88 + dx, y: 351 + dy, w: 15, h: 9, type: 'bunker' }], noDoor: 1, noWin: 1, empty: 1, mat: MAT.CONC });
+    rectG(88, 351, 15, 9, G.CONC); b.safe = true;
+    for (const [x, y, sd, ox, oy] of [[95, 350, 0, 95, 349], [87, 355, 3, 86, 355], [103, 355, 1, 104, 355], [95, 360, 2, 95, 361]]) {
+      const k = (y + dy) * MW + x + dx; if (W.doors.has(k)) continue;
+      setW(x + dx, y + dy, WK.DOOR, b.mat); const dr = { x: x + dx, y: y + dy, ext: true, side: sd, lock: 0, hp: 100, b: b.id, ox: ox + dx, oy: oy + dy }; W.doors.set(k, dr); b.doors.push(dr); W.res[(oy + dy) * MW + ox + dx] = 1; if (sd === 2) b.front = S.door = dr;
+    }
+    for (let y = 351; y <= 359; y++) for (const x of [88, 95, 102]) W.res[(y + dy) * MW + x + dx] = 1; for (let x = 88; x <= 102; x++) W.res[(355 + dy) * MW + x + dx] = 1;
+    S.spawn = { x: (95.5 + dx) * T, y: (356.5 + dy) * T }; S.labels = [];
+    const label = (o, t, c) => { S.labels.push({ x: o.x + o.d.sw / 2, y: o.y - o.d.h * T - o.d.up - 16, t, c: c || '#e8d9b0', in: W.bld[o.ty * MW + o.tx] === b.id }); return o; };
+    label(addObj('sBed', 89, 351, 0), 'BED'); label(addObj('stash', 91, 351, 0), 'STASH'); label(addObj('upbench', 97, 351, 0), 'UPGRADES'); label(addObj('radio', 100, 351, 0), 'RADIO');
+    addDecal('rug', (93 + dx) * T, (356 + dy) * T, 2); W.lights.push({ x: (95.5 + dx) * T, y: (355 + dy) * T, r: 150, c: '255,214,160', a: .75 });
+    // north-west: the market
+    const kinds = ['general', 'medic', 'gunsmith', 'locksmith'], tname = ['STORE', 'MEDIC', 'GUNS', 'KEYS'];
+    [[75, 338], [81, 338], [75, 345], [81, 345]].forEach(([sx, sy], i) => { const o = label(addObj('stall', sx, sy, i, { trader: kinds[i] }), tname[i], '#f6c84a'); S.traders.push({ kind: kinds[i], o, x: (sx + dx + 3.5) * T, y: (sy + dy + 1.6) * T, stand: [sx + dx + 3, sy + dy + 1] }); W.res[(sy + dy + 1) * MW + sx + dx + 3] = 1; W.res[(sy + dy + 2) * MW + sx + dx + 1] = 1; });
+    // north-east: the garage. A paved pad with marked bays and a lane straight out of the east gate
+    rectG(104, 337, 13, 11, G.CONC); rectG(106, 339, 10, 7, G.PARK); rectG(108, 348, 5, 6, G.GRAVEL);
+    S.garage = label(addObj('garage', 105, 337, 0), 'GARAGE', '#7fc8e0'); S.bays = [[107, 342.5], [109, 342.5], [111, 342.5], [113, 342.5], [115, 342.5]].map(([x, y]) => ({ x: (x + dx) * T, y: (y + dy) * T }));
+    for (let y = 337; y <= 353; y++) for (let x = 104; x <= 117; x++) W.res[(y + dy) * MW + x + dx] = 1;
+    // south-east: the plots
+    ['garden', 'water', 'scrap', 'generator', 'workshop'].forEach((k, i) => { const px = [106, 112, 106, 112, 106][i], py = [360, 360, 365, 365, 370][i]; const o = label(addObj('plot_empty', px, py, 0, { plot: k, slot: i }), k.toUpperCase(), '#a8d08a'); S.plots.push({ kind: k, o }); });
+    S.labels.push({ x: (95.5 + dx) * T, y: (353 + dy) * T, t: 'BUNKER', c: '#7fe07a', in: false });
+    // south-west: the job board and the fire
+    S.board = label(addObj('board', 90, 362, 0), 'JOBS', '#f6c84a'); addObj('campfire', 80, 366, 0); addObj('bench', 77, 368, 0); addObj('bench', 82, 368, 0); addObj('flag', 85, 361, 0); addObj('watertank', 74, 371, 0); addObj('pole', 73, 359, 0);
+    for (const [tx, ty] of [[98, 372], [98, 337], [74, 352], [116, 358]]) S.turrets.push({ tx: tx + dx, ty: ty + dy, o: null });
     for (const [tx, ty] of [[92, 373], [97, 373]]) S.lights.push({ tx: tx + dx, ty: ty + dy, o: null });
-    addObj('watertank', 109, 338, 0); scatter('barrel', 112, 338, 5, 3, 3); scatter('crate', 109, 342, 8, 3, 3); addObj('pole', 73, 352, 0);
     addObj('sign', 99, 376, 0); W.pois.shelter = { x: 95 + dx, y: 356 + dy };
   }
   // ---- farms north of town
